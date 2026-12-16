@@ -1,0 +1,13 @@
+node_modules/
+dist/
+release/
+coverage/
+.vite/
+*.local
+.env
+.env.*
+*.log
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
