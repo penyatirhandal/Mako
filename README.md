@@ -120,6 +120,19 @@ AppImage dapat juga dibuka lewat file manager setelah diberi izin eksekusi. Runt
 APPIMAGE_EXTRACT_AND_RUN=1 ./release/Manka-1.0.1-x86_64.AppImage
 ```
 
+### AppImage debug (Arch Linux/CachyOS)
+
+Build debug menghasilkan AppImage x86_64 dengan sourcemap, kode tidak diminifikasi, DevTools yang terbuka otomatis, dan remote debugging Chromium di `http://127.0.0.1:9222`:
+
+```bash
+npm run linux:debug
+./release/Manka-1.0.1-x86_64-debug.AppImage
+```
+
+Remote debugging hanya mendengarkan di localhost. Port dapat diubah lewat `MANKA_DEBUG_PORT=9333 ./release/Manka-1.0.1-x86_64-debug.AppImage`. Build non-debug juga dapat dijalankan dalam mode debug dengan `--manka-debug` atau `MANKA_DEBUG=1`.
+
+Workflow GitHub Actions `.github/workflows/release-debug-appimage.yml` membangun dan menerbitkan AppImage debug sebagai GitHub Release (prerelease) saat tag `v*-debug*` di-push atau workflow dijalankan manual.
+
 ### Memasang paket Debian
 
 Dari hasil build lokal atau file yang diunduh dari GitHub Release:

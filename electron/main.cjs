@@ -39,6 +39,21 @@ protocol.registerSchemesAsPrivileged([
 
 app.setName('Manka');
 
+function isBakedDebugBuild() {
+  try {
+    return require('../package.json').mankaDebug === true;
+  } catch {
+    return false;
+  }
+}
+
+// Build debug AppImage menyalakan mode debug otomatis lewat extraMetadata `mankaDebug`.
+const isDebugRun =
+  isBakedDebugBuild() || process.argv.includes('--manka-debug') || process.env.MANKA_DEBUG === '1';
+if (isDebugRun) {
+  app.commandLine.appendSwitch('remote-debugging-port', process.env.MANKA_DEBUG_PORT || '9222');
+}
+
 if (process.env.MANKA_USER_DATA_DIR) {
   app.setPath('userData', path.resolve(process.env.MANKA_USER_DATA_DIR));
 }
@@ -209,7 +224,7 @@ function createWindow() {
     minHeight: 640,
     show: false,
     title: 'Manka',
-    backgroundColor: '#F6F8FC',
+    backgroundColor: '#FFF4DC',
     icon: fs.existsSync(ICON_PATH) ? ICON_PATH : undefined,
     webPreferences: {
       contextIsolation: true,
@@ -222,6 +237,9 @@ function createWindow() {
 
   mainWindow.once('ready-to-show', () => {
     mainWindow?.show();
+    if (isDebugRun) {
+      mainWindow?.webContents.openDevTools({ mode: 'detach' });
+    }
   });
 
   mainWindow.webContents.on('will-navigate', (event, url) => {
