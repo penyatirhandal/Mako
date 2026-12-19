@@ -21,6 +21,7 @@ Dokumen sumber:
 - **Import marketplace** — CSV/XLSX pesanan, laporan biaya, dan laporan settlement dengan pratinjau, pemetaan kolom, validasi per baris, deteksi duplikat, template pemetaan tersimpan, dan eksekusi transaksional.
 - **Backup/restore** — snapshot logis seluruh data + kunci enkripsi, dibungkus password, dapat disalin keluar aplikasi.
 - **Audit log** — mencatat perubahan data penting dan akses data sensitif tanpa menyimpan nilainya.
+- **Tema tampilan** — Neo-Brutalism (default), Minimalism, dan Glassmorphism; dapat diganti dari topbar atau Pengaturan dan tersimpan di perangkat.
 - **Responsif** — sidebar desktop dan bottom navigation mobile.
 - **Linux** — paket `.deb` x86_64 untuk Debian/Ubuntu atau AppImage x86_64 mandiri untuk distro glibc lain; data lokal di direktori konfigurasi pengguna.
 
@@ -63,6 +64,25 @@ npm test            # vitest run
 npm run build       # typecheck + build produksi ke dist/
 npm run preview     # pratinjau hasil build
 ```
+
+## Tema Tampilan
+
+Tersedia tiga tema yang mengubah seluruh antarmuka aplikasi:
+
+| Tema | Karakter | Warna utama |
+| --- | --- | --- |
+| **Neo-Brutalism** (default) | Border hitam tebal, hard shadow, sudut tajam, blok warna berani | Krem `#FFF4DC`, kuning `#FFD43B`, biru `#2B5CFF` |
+| **Minimalism** | Latar netral terang, permukaan putih, garis 1px, sudut membulat, bayangan lembut | Abu terang `#F7F8FA`, putih `#FFFFFF`, biru `#2563EB` |
+| **Glassmorphism** | Latar gradien lembut, panel kaca transparan dengan blur, aksen bercahaya | Indigo `#6366F1`, ungu `#8B5CF6`, latar `#EEF2FF` |
+
+Cara mengganti:
+
+1. Klik tombol tema di topbar untuk memutar tema berikutnya, atau
+2. Buka **Pengaturan → Tema tampilan**, lalu pilih salah satu kartu pratinjau.
+
+Preferensi disimpan di `localStorage` perangkat dengan kunci `manka.theme` dan diterapkan lewat atribut `data-theme` pada elemen `<html>`. Tema hanya mengubah tampilan; pilihan tema tidak ikut tersimpan di file backup `.manka`. Bila preferensi belum ada atau tidak valid, aplikasi kembali ke Neo-Brutalism. Perubahan dari tab lain dengan aplikasi yang sama ikut disinkronkan melalui event `storage`.
+
+Implementasi: `src/core/theme.ts` (metadata, persistensi, siklus tema), `src/themeBoot.ts` (inisialisasi awal untuk mengurangi kilatan tema), `src/styles/main.css` (token dasar), dan `src/styles/themes/minimalism.css` serta `src/styles/themes/glassmorphism.css` (override tema).
 
 ## Build Android
 
@@ -301,12 +321,14 @@ src/app/                   Bootstrap, router hash, layout, registry halaman
 src/components/ui/         Komponen UI, ikon, grafik, toast, filter
 src/core/calculations/     Rumus finansial, HPP produk, kalkulasi pesanan
 src/core/crypto/           Enkripsi AES-GCM, backup envelope, secret store
+src/core/theme.ts          Metadata, persistensi, dan siklus tema tampilan
 src/core/database/         Adapter SQLite web (sql.js) dan native (Capacitor)
 src/core/repositories/     Akses tabel dan transaksi
 src/core/services/         Logika aplikasi: toko, pesanan, impor, backup, laporan
 src/core/import-export/    Parser CSV/XLSX, ekspor laporan, penyimpanan file
 src/modules/               Halaman per modul (dashboard, toko, produk, dst.)
 src/styles/                CSS responsif dan token desain
+src/styles/themes/         Override tema Minimalism dan Glassmorphism
 tests/                     Test Vitest dengan database sql.js asli
 android/                   Proyek Capacitor Android
 electron/                  Proses utama Electron (protokol manka://, jendela, unduhan)
@@ -322,7 +344,7 @@ Routing memakai hash (`#/...`) agar kompatibel dengan WebView tanpa server. Rute
 npm test
 ```
 
-Mencakup 108 test pada 17 file: kalkulasi finansial, HPP pesanan dan BOM, tanggal/periode, parsing CSV, enkripsi, import pesanan/biaya/settlement (validasi, duplikat, transaksi, template mapping), backup/restore lintas versi skema, produksi, kas/rekening (posting otomatis, transfer, rekonsiliasi), dan normalisasi tautan navigasi hash. Test memakai `sql.js` asli di Node melalui `tests/helpers/testContext.ts`, bukan mock database.
+Mencakup 117 test pada 18 file: kalkulasi finansial, HPP pesanan dan BOM, tanggal/periode, parsing CSV, enkripsi, import pesanan/biaya/settlement (validasi, duplikat, transaksi, template mapping), backup/restore lintas versi skema, produksi, kas/rekening (posting otomatis, transfer, rekonsiliasi), normalisasi tautan navigasi hash, dan persistensi tema tampilan. Test memakai `sql.js` asli di Node melalui `tests/helpers/testContext.ts`, bukan mock database.
 
 Pemeriksaan akhir yang disarankan:
 

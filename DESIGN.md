@@ -1,8 +1,8 @@
 # DESIGN SYSTEM
 # Konveksi Business Manager
 
-**Versi:** 2.0  
-**Design Direction:** Neo-Brutalism — bold, kontras tinggi, jujur  
+**Versi:** 2.1
+**Design Direction:** Neo-Brutalism (default), Minimalism, dan Glassmorphism
 **Platform:** Android-first  
 **Layout:** Responsive Mobile Dashboard
 
@@ -21,13 +21,15 @@ Prinsip:
 - Kontras teks minimal WCAG AA di atas semua blok warna.
 - Interaksi "tekan": tombol terangkat saat hover dan turun saat ditekan.
 
-Hindari:
+Hindari pada tema Neo-Brutalism (default):
 - Gradient dan glassmorphism.
 - Soft shadow, blur, atau elevasi halus.
 - Sudut membulat besar dan badge pill.
 - Warna pastel pucat tanpa border hitam.
 - Emoji sebagai pengganti icon.
 - Ukuran font yang tidak konsisten.
+
+Tema alternatif dijelaskan di bagian **Theme System**; aturan layout, hierarki informasi, kontras, dan aksesibilitas tetap berlaku untuk semua tema.
 
 ## 2. Visual Identity
 
@@ -67,6 +69,30 @@ Hindari:
 - Netral: krem/abu di atas tint netral.
 
 Warna tidak boleh menjadi satu-satunya cara untuk menyampaikan status. Tambahkan label atau ikon.
+
+### Theme System
+
+Tampilan diatur oleh atribut `data-theme` pada `<html>` dengan tiga pilihan. Preferensi disimpan di `localStorage` (`manka.theme`) dan hanya berlaku di perangkat tersebut; tidak ikut backup data.
+
+| Tema | `data-theme` | Karakter visual |
+| --- | --- | --- |
+| Neo-Brutalism | `brutalism` | Default. Border hitam tebal, hard shadow, radius 0, blok warna berani, judul uppercase berat. |
+| Minimalism | `minimalism` | Latar `#F7F8FA`, permukaan putih, border 1px `#E4E7EC`, sudut 8–12px, bayangan lembut, aksen biru `#2563EB`, judul dan tombol non-uppercase. |
+| Glassmorphism | `glassmorphism` | Latar gradien indigo–pink–cyan, panel translusen dengan `backdrop-filter` blur, sudut 12–18px, aksen gradien indigo–ungu, bayangan berwarna lembut. |
+
+Prinsip implementasi tema:
+
+- Token dasar di `src/styles/main.css`: `--border-width`, `--border-color`, `--radius*`, `--shadow-hard-*`, `--divider-*`, `--modal-backdrop`, `--spinner-track`, `--toast-accent-width`, `--neutral-soft`, `--disabled-bg`.
+- Override tema berada di `src/styles/themes/minimalism.css` dan `src/styles/themes/glassmorphism.css`, diimpor setelah `main.css`.
+- Jangan menulis nilai border, radius, atau shadow baru yang mengabaikan token pada komponen bersama.
+- Semua tema wajib menjaga kontras teks WCAG AA, fokus keyboard terlihat, target sentuh memadai, dan status yang tidak bergantung pada warna saja.
+- Perubahan tema tidak boleh mengubah data, rute, atau fungsi halaman.
+- Meta `theme-color` mengikuti tema aktif (`#FFF4DC`, `#F7F8FA`, `#EEF2FF`).
+
+Kontrol tema:
+
+- Tombol siklus di topbar (ikon palet + nama tema aktif di desktop, ikon saja di mobile dengan `aria-label` yang menyebut tema aktif) memutar urutan Neo-Brutalism → Minimalism → Glassmorphism.
+- Kartu **Tema tampilan** di Pengaturan menampilkan tiga opsi dengan pratinjau mini, status aktif, dan `aria-pressed`; memilih opsi langsung menerapkan tema dan menampilkan toast konfirmasi.
 
 ## 3. Typography
 
@@ -310,8 +336,9 @@ Komponen dasar:
 - Error State.
 - Loading Skeleton.
 - Chart Container.
+- Theme Picker (kartu pratinjau tema dengan status aktif) dan tombol siklus tema di topbar.
 
-Semua komponen harus reusable dan konsisten.
+Semua komponen harus reusable dan konsisten di ketiga tema.
 
 ## 8. Interaction Design
 

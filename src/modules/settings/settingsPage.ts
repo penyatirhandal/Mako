@@ -7,6 +7,15 @@ import { ValidationError } from '@/core/utils/validation';
 import { escapeHtml } from '@/components/ui/dom';
 import { icon, refreshIcons } from '@/components/ui/icons';
 import {
+  THEMES,
+  THEME_EVENT,
+  applyTheme,
+  getStoredTheme,
+  isThemeId,
+  themeMeta,
+  type ThemeId,
+} from '@/core/theme';
+import {
   badge,
   card,
   confirmDialog,
@@ -151,7 +160,30 @@ export const settingsPage: PageRenderer = async (context) => {
       ${pageHeader({
         eyebrow: 'Sistem',
         title: 'Pengaturan & data',
-        subtitle: 'Backup terenkripsi, riwayat import, audit aktivitas, dan informasi keamanan data lokal.',
+        subtitle: 'Tema tampilan, backup terenkripsi, riwayat import, audit aktivitas, dan informasi keamanan data lokal.',
+      })}
+
+      ${card({
+        title: 'Tema tampilan',
+        subtitle: 'Ganti gaya visual aplikasi. Pilihan tersimpan di perangkat ini.',
+        body: `
+          <div class="theme-picker" data-theme-picker role="group" aria-label="Tema tampilan">
+            ${THEMES.map((theme) => {
+              const active = theme.id === getStoredTheme();
+              return `<button type="button" class="theme-option${active ? ' is-active' : ''}" data-theme-option="${theme.id}" aria-pressed="${active ? 'true' : 'false'}">
+                <span class="theme-preview theme-preview-${theme.id}" aria-hidden="true">
+                  <span></span><span></span><span></span>
+                </span>
+                <span class="theme-option-copy">
+                  <strong>${escapeHtml(theme.label)}</strong>
+                  <span>${escapeHtml(theme.description)}</span>
+                </span>
+                <span class="theme-option-check" aria-hidden="true">${icon('check')}</span>
+              </button>`;
+            }).join('')}
+          </div>
+          <p class="inline-note">${icon('palette')} Tema hanya mengubah tampilan dan tidak ikut tersimpan di backup data.</p>
+        `,
       })}
 
       <div class="settings-grid">
@@ -332,6 +364,31 @@ export const settingsPage: PageRenderer = async (context) => {
         `,
       })}
     `;
+
+    const themePicker = root.querySelector<HTMLElement>('[data-theme-picker]');
+    const syncThemePicker = (theme: ThemeId): void => {
+      for (const option of themePicker?.querySelectorAll<HTMLButtonElement>('[data-theme-option]') ?? []) {
+        const active = option.dataset.themeOption === theme;
+        option.classList.toggle('is-active', active);
+        option.setAttribute('aria-pressed', active ? 'true' : 'false');
+      }
+    };
+    const onThemeChange = (event: Event): void => {
+      const detail = (event as CustomEvent<ThemeId>).detail;
+      syncThemePicker(isThemeId(detail) ? detail : getStoredTheme());
+    };
+    themePicker?.addEventListener('click', (event) => {
+      const target = event.target;
+      if (!(target instanceof Element)) return;
+      const option = target.closest<HTMLButtonElement>('[data-theme-option]');
+      const theme = option?.dataset.themeOption;
+      if (!isThemeId(theme)) return;
+      applyTheme(theme);
+      syncThemePicker(theme);
+      showToast(`Tema ${themeMeta(theme).label} diterapkan.`, 'success');
+    });
+    window.addEventListener(THEME_EVENT, onThemeChange);
+    context.onCleanup(() => window.removeEventListener(THEME_EVENT, onThemeChange));
 
     const exportForm = root.querySelector<HTMLFormElement>('#backup-export-form');
     const exportResult = root.querySelector<HTMLElement>('[data-backup-result]');

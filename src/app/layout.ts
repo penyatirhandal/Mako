@@ -3,6 +3,14 @@ import { todayJakarta, formatBusinessDate } from '@/core/utils/date';
 import { escapeHtml } from '@/components/ui/dom';
 import { icon, refreshIcons } from '@/components/ui/icons';
 import { showToast } from '@/components/ui/toast';
+import {
+  THEME_EVENT,
+  cycleTheme,
+  getStoredTheme,
+  isThemeId,
+  themeMeta,
+  type ThemeId,
+} from '@/core/theme';
 import { FINANCE_NAV, MAIN_NAV, MOBILE_NAV, type NavItem } from './navigation';
 
 export interface LayoutHandle {
@@ -106,6 +114,10 @@ export function createLayout(
             <button type="submit" class="btn btn-secondary btn-sm">Cari</button>
           </form>
           <div class="topbar-right">
+            <button type="button" class="btn btn-secondary btn-sm theme-cycle" data-theme-cycle title="Ganti tema tampilan" aria-label="Ganti tema tampilan">
+              ${icon('palette')}
+              <span data-theme-label>${escapeHtml(themeMeta(getStoredTheme()).label)}</span>
+            </button>
             <span class="local-badge" title="Aplikasi berjalan tanpa server. Semua data tersimpan lokal.">
               <span class="status-dot" aria-hidden="true"></span>
               Data lokal
@@ -136,6 +148,25 @@ export function createLayout(
       return;
     }
     onNavigate(`/orders?search=${encodeURIComponent(term)}`);
+  });
+
+  const themeButton = mount.querySelector<HTMLButtonElement>('[data-theme-cycle]');
+  const themeLabel = themeButton?.querySelector<HTMLElement>('[data-theme-label]');
+  const syncThemeButton = (theme: ThemeId): void => {
+    const label = themeMeta(theme).label;
+    if (themeLabel) themeLabel.textContent = label;
+    themeButton?.setAttribute('title', `Ganti tema tampilan. Tema aktif: ${label}.`);
+    themeButton?.setAttribute('aria-label', `Ganti tema tampilan. Tema aktif: ${label}.`);
+  };
+  syncThemeButton(getStoredTheme());
+  themeButton?.addEventListener('click', () => {
+    const next = cycleTheme();
+    syncThemeButton(next);
+    showToast(`Tema ${themeMeta(next).label} diterapkan.`, 'success');
+  });
+  window.addEventListener(THEME_EVENT, (event) => {
+    const detail = (event as CustomEvent<ThemeId>).detail;
+    syncThemeButton(isThemeId(detail) ? detail : getStoredTheme());
   });
 
   const links = Array.from(mount.querySelectorAll<HTMLAnchorElement>('[data-nav-kind][data-nav-href]'));
