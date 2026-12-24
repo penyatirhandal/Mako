@@ -13,6 +13,16 @@ import {
   isBackupTableInVersion,
 } from '@/core/repositories/backupRepository';
 
+const REMOVED_TABLES = [
+  'work_orders',
+  'work_order_stages',
+  'materials',
+  'product_bom_items',
+  'marketplace_fees',
+  'advertising_campaigns',
+  'advertising_expenses',
+] as const;
+
 async function makeBackup(
   context: Awaited<ReturnType<typeof createTestContext>>,
   password: string,
@@ -31,7 +41,7 @@ async function makeBackup(
     password,
     createdAt,
   );
-  return new File([JSON.stringify(envelope, null, 2)], 'manka-backup.manka', {
+  return new File([JSON.stringify(envelope, null, 2)], 'mabu-backup.mabu', {
     type: 'application/json',
   });
 }
@@ -67,7 +77,7 @@ async function makeBackupAtVersion(
     password,
     createdAt,
   );
-  return new File([JSON.stringify(envelope, null, 2)], 'manka-backup-lama.manka', {
+  return new File([JSON.stringify(envelope, null, 2)], 'mabu-backup-lama.mabu', {
     type: 'application/json',
   });
 }
@@ -164,7 +174,7 @@ describe('migrations and HPP snapshots', () => {
 });
 
 describe('backup and restore', () => {
-  it('round-trips all tables and the encryption key into a fresh database', async () => {
+  it('round-trips all active tables and the encryption key into a fresh database', async () => {
     const source = await createTestContext();
     const store = await source.services.storeService.create({
       name: 'Toko Backup',
@@ -216,6 +226,9 @@ describe('backup and restore', () => {
     expect(inspection.tableCounts.stores).toBe(1);
     expect(inspection.tableCounts.orders).toBe(1);
     expect(inspection.tableCounts.order_items).toBe(1);
+    for (const removed of REMOVED_TABLES) {
+      expect(inspection.tableCounts).not.toHaveProperty(removed);
+    }
 
     await expect(
       restored.services.backupService.inspectBackup(file, 'kata-sandi-salah'),
@@ -236,6 +249,30 @@ describe('backup and restore', () => {
     );
     expect(detail.items[0]?.hppSnapshot).toBe(55_000);
     expect(detail.netSales).toBe(295_000);
+  });
+
+  it('only reads active tables into new backups', async () => {
+    const { db, services } = await createTestContext();
+    await db.execute(
+      `INSERT INTO materials (id, name, unit, unit_cost, status, notes, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?);`,
+      [
+        'legacy-material',
+        'Kain Lama',
+        'meter',
+        25_000,
+        'active',
+        null,
+        '2026-01-01T00:00:00.000Z',
+        '2026-01-01T00:00:00.000Z',
+      ],
+    );
+
+    const tables = await services.backupRepo.readAll();
+    expect(Object.keys(tables)).toEqual(BACKUP_TABLES.map((table) => table.name));
+    for (const removed of REMOVED_TABLES) {
+      expect(tables).not.toHaveProperty(removed);
+    }
   });
 
   it('restores a backup created with the original schema version', async () => {
@@ -262,100 +299,105 @@ describe('backup and restore', () => {
     expect(sensitive.bankAccount).toBe('111222333');
   });
 
-  it('restores production work orders and stage history', async () => {
+  it('accepts legacy Manka backups while ignoring removed tables and unknown columns', async () => {
     const source = await createTestContext();
-    const workOrder = await source.services.productionService.create({
-      productName: 'Kaos Backup',
-      sku: 'BKP-01',
-      qty: 6,
-      priority: 'high',
-    });
-    await source.services.productionService.advance(workOrder.id, {
-      qtyPassed: 5,
-      qtyDefect: 1,
-      picName: 'Bu Ani',
-    });
-    const password = 'kata-sandi-backup';
-    const file = await makeBackup(source, password);
-
-    const target = await createTestContext();
-    const inspection = await target.services.backupService.inspectBackup(file, password);
-    expect(inspection.tableCounts.work_orders).toBe(1);
-    expect(inspection.tableCounts.work_order_stages).toBe(1);
-
-    await target.services.backupService.restoreBackup(file, password);
-    const list = await target.services.productionService.list({ status: 'all' });
-    expect(list.items).toHaveLength(1);
-    expect(list.items[0]).toMatchObject({
-      code: workOrder.code,
-      productName: 'Kaos Backup',
-      qty: 6,
-      priority: 'high',
-      currentStage: 'potong',
-      qtyPassed: 5,
-      qtyDefect: 1,
-    });
-    const detail = await target.services.productionService.get(list.items[0]!.id);
-    expect(detail.stages).toHaveLength(1);
-    expect(detail.stages[0]).toMatchObject({
-      stage: 'antrian',
-      qtyIn: 6,
-      qtyPassed: 5,
-      qtyDefect: 1,
-      picName: 'Bu Ani',
-    });
-  });
-
-  it('restores materials and BOM components with their HPP', async () => {
-    const source = await createTestContext();
-    const material = await source.services.materialService.create({
-      name: 'Kain Backup',
-      unit: 'meter',
-      unitCost: 25_000,
-      status: 'active',
-      notes: 'Katun',
+    const store = await source.services.storeService.create({
+      name: 'Toko Legacy',
+      platform: 'shopee',
+      password: 'sandi-legacy',
     });
     const product = await source.services.productService.create({
-      name: 'Kaos Backup BOM',
-      sku: 'BKP-BOM-01',
+      name: 'Kaos Legacy',
+      sku: 'LEG-01',
       price: 100_000,
-      cost: 0,
+      cost: 60_000,
       status: 'active',
     });
-    await source.services.bomService.addItem(product.id, {
-      type: 'material',
-      materialId: material.id,
-      quantity: 1.5,
+    const order = await source.services.orderService.create({
+      storeId: store.id,
+      marketplaceOrderId: 'MP-LEGACY-1',
+      orderDate: '2026-02-03',
+      status: 'completed',
+      sellerDiscount: 0,
+      marketplaceDiscount: 0,
+      shippingPaid: 0,
+      items: [
+        {
+          productId: product.id,
+          productName: product.name,
+          sku: product.sku,
+          quantity: 1,
+          unitPrice: 100_000,
+        },
+      ],
     });
-    await source.services.bomService.addItem(product.id, {
-      type: 'labor',
-      label: 'Jahit',
-      amount: 10_000,
+
+    const currentTables = await source.services.backupRepo.readAll();
+    const legacyTables: Record<string, SqlRow[]> = {
+      ...currentTables,
+      stores: currentTables.stores!.map((row) => ({ ...row, legacy_extra_column: 'diabaikan' })),
+      work_orders: [{ id: 'wo-lama', code: 'WO-LAMA' }],
+      work_order_stages: [{ id: 'stage-lama', work_order_id: 'wo-lama' }],
+      materials: [{ id: 'material-lama', name: 'Kain Lama', unit: 'meter', unit_cost: 25_000 }],
+      product_bom_items: [{ id: 'bom-lama', product_id: product.id }],
+      marketplace_fees: [{ id: 'fee-lama', order_id: order.id, amount: 5_000 }],
+      advertising_campaigns: [{ id: 'campaign-lama', name: 'Kampanye Lama' }],
+      advertising_expenses: [{ id: 'ad-lama', campaign_id: 'campaign-lama', amount: 10_000 }],
+      future_table: [{ id: 'future-1' }],
+    };
+
+    const password = 'kata-sandi-lama';
+    const createdAt = '2026-02-10T10:00:00.000Z';
+    const envelope = await createBackupEnvelope(
+      JSON.stringify({
+        schemaVersion: LATEST_SCHEMA_VERSION,
+        appVersion: APP_VERSION,
+        createdAt,
+        encryptionKey: await source.services.encryption.exportKeyBase64(),
+        tables: legacyTables,
+      }),
+      password,
+      createdAt,
+    );
+    const legacyEnvelope: BackupEnvelope = { ...envelope, format: 'manka-backup' };
+    const file = new File([JSON.stringify(legacyEnvelope, null, 2)], 'manka-backup-lama.manka', {
+      type: 'application/json',
     });
-    const password = 'kata-sandi-backup';
-    const file = await makeBackup(source, password);
 
     const target = await createTestContext();
+    await target.db.execute(
+      `INSERT INTO materials (id, name, unit, unit_cost, status, notes, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?);`,
+      [
+        'material-target-lama',
+        'Kain Target Lama',
+        'meter',
+        15_000,
+        'active',
+        null,
+        '2026-01-01T00:00:00.000Z',
+        '2026-01-01T00:00:00.000Z',
+      ],
+    );
+
     const inspection = await target.services.backupService.inspectBackup(file, password);
-    expect(inspection.tableCounts.materials).toBe(1);
-    expect(inspection.tableCounts.product_bom_items).toBe(2);
+    expect(inspection.schemaVersion).toBe(LATEST_SCHEMA_VERSION);
+    expect(inspection.tableCounts.stores).toBe(1);
+    for (const removed of REMOVED_TABLES) {
+      expect(inspection.tableCounts).not.toHaveProperty(removed);
+    }
 
     await target.services.backupService.restoreBackup(file, password);
-    const summary = await target.services.bomService.getSummary(product.id);
-    expect(summary).toMatchObject({
-      materialCost: 37_500,
-      laborCost: 10_000,
-      totalCost: 47_500,
-      componentCount: 2,
-      usingBom: true,
-    });
-    expect(summary.items[0]).toMatchObject({
-      materialName: 'Kain Backup',
-      materialUnit: 'meter',
-      materialUnitCost: 25_000,
-      quantity: 1.5,
-    });
-    expect((await target.services.productService.get(product.id)).currentCost).toBe(47_500);
+    const stores = await target.services.stores.listAll();
+    expect(stores.map((item) => item.name)).toContain('Toko Legacy');
+    const restoredOrder = await target.services.orderService.getDetail(order.id);
+    expect(restoredOrder.marketplaceOrderId).toBe('MP-LEGACY-1');
+    expect(restoredOrder.netSales).toBe(100_000);
+
+    const leftover = await target.db.query<{ total: number }>(
+      'SELECT COUNT(*) AS total FROM materials;',
+    );
+    expect(Number(leftover[0]?.total)).toBe(1);
   });
 
   it('rejects backups with incomplete tables', async () => {
@@ -371,7 +413,7 @@ describe('backup and restore', () => {
       'kata-sandi-backup',
       '2026-02-01T00:00:00.000Z',
     );
-    const file = new File([JSON.stringify(envelope)], 'rusak.manka', {
+    const file = new File([JSON.stringify(envelope)], 'rusak.mabu', {
       type: 'application/json',
     });
     await expect(
@@ -379,19 +421,19 @@ describe('backup and restore', () => {
     ).rejects.toThrow(/tidak ditemukan pada backup/);
   });
 
-  it('rejects a file that is not a Manka backup', async () => {
+  it('rejects a file that is not a Mabu backup', async () => {
     const { services } = await createTestContext();
     const file = new File(['{"hello":"world"}'], 'bukan-backup.json', {
       type: 'application/json',
     });
     await expect(services.backupService.inspectBackup(file, 'apa-saja')).rejects.toThrow(
-      /bukan backup Manka/,
+      /bukan backup Mabu/,
     );
   });
 
   it('never writes a backup envelope without the expected format marker', async () => {
     const envelope = await createBackupEnvelope('{}', 'kata-sandi-backup', '2026-02-01T00:00:00.000Z');
-    expect(envelope.format).toBe('manka-backup');
+    expect(envelope.format).toBe('mabu-backup');
     expect(envelope.version).toBe(1);
     expect(envelope.kdf.name).toBe('PBKDF2-SHA256');
     expect(envelope.kdf.iterations).toBeGreaterThanOrEqual(100_000);

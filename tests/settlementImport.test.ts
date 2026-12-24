@@ -6,7 +6,6 @@ import {
   validateMappingFor,
 } from '@/core/import-export/importFields';
 
-const FEE_HEADERS = ['Order ID', 'Tanggal Biaya', 'Jenis Biaya', 'Nominal Biaya', 'Catatan'];
 const SETTLEMENT_HEADERS = [
   'No Settlement',
   'Tanggal Pencairan',
@@ -61,83 +60,6 @@ async function seed() {
   });
   return { ...context, store, product, order, account };
 }
-
-describe('import biaya marketplace', () => {
-  it('mendeteksi field, melewati duplikat, dan menolak biaya tanpa pesanan', async () => {
-    const { services, store, order } = await seed();
-    const mapping = autoDetectMappingFor(FEE_HEADERS, 'fees');
-    expect(mapping).toMatchObject({
-      orderId: 'Order ID',
-      feeDate: 'Tanggal Biaya',
-      feeType: 'Jenis Biaya',
-      feeAmount: 'Nominal Biaya',
-      notes: 'Catatan',
-    });
-    expect(validateMappingFor(mapping, FEE_HEADERS, 'fees')).toEqual([]);
-
-    const data = tabular('fee-shopee.csv', FEE_HEADERS, [
-      ['MP-1001', '2026-02-01', 'komisi', '5000', 'Komisi penjualan'],
-      ['MP-1001', '2026-02-01', 'komisi', '5000', 'Komisi penjualan'],
-      ['MP-404', '2026-02-01', 'admin', '1000', 'Biaya admin'],
-    ]);
-    const preview = await services.feeImportService.previewFees(data, mapping, store.id);
-    expect(preview.mappingErrors).toEqual([]);
-    expect(preview.validCount).toBe(1);
-    expect(preview.duplicateCount).toBe(1);
-    expect(preview.invalidCount).toBe(1);
-    expect(preview.candidates[0]).toMatchObject({
-      orderId: order.id,
-      feeType: 'commission',
-      amount: 5_000,
-      feeDate: '2026-02-01',
-    });
-    expect(preview.candidates[2]?.issues[0]?.message).toMatch(/tidak ditemukan/);
-
-    const result = await services.feeImportService.executeFees(preview);
-    expect(result.feeCount).toBe(1);
-    expect(result.successRows).toBe(1);
-    expect(result.skippedRows).toBe(1);
-    expect(result.failedRows).toBe(1);
-
-    const fees = await services.fees.list({ storeId: store.id, pageSize: 50 });
-    expect(fees.items).toHaveLength(1);
-    expect(fees.items[0]).toMatchObject({
-      orderId: order.id,
-      feeType: 'commission',
-      amount: 5_000,
-      source: 'actual',
-    });
-    expect(fees.items[0]?.notes).toMatch(/import laporan fee/);
-
-    const batches = await services.imports.listBatches(10);
-    expect(batches[0]).toMatchObject({ importType: 'fees', successRows: 1 });
-
-    const second = await services.feeImportService.executeFees(
-      await services.feeImportService.previewFees(data, mapping, store.id),
-    );
-    expect(second.feeCount).toBe(0);
-    expect(second.skippedRows).toBe(2);
-  });
-
-  it('memakai tanggal pesanan bila tanggal biaya kosong dan menolak mapping yang tidak lengkap', async () => {
-    const { services, store } = await seed();
-    const mapping = autoDetectMappingFor(FEE_HEADERS, 'fees');
-    const data = tabular('fee-tanpa-tanggal.csv', FEE_HEADERS, [
-      ['MP-1001', '', 'layanan', '2500', ''],
-    ]);
-    const preview = await services.feeImportService.previewFees(data, mapping, store.id);
-    expect(preview.candidates[0]?.feeDate).toBe('2026-02-01');
-    expect(preview.candidates[0]?.feeType).toBe('service');
-    expect(await services.feeImportService.executeFees(preview)).toMatchObject({ feeCount: 1 });
-
-    mapping.feeAmount = null;
-    const invalid = await services.feeImportService.previewFees(data, mapping, store.id);
-    expect(invalid.mappingErrors.join(' ')).toMatch(/Nominal biaya wajib/);
-    await expect(services.feeImportService.executeFees(invalid)).rejects.toThrow(
-      /Mapping kolom/,
-    );
-  });
-});
 
 describe('import settlement marketplace', () => {
   it('mewajibkan rekening tujuan untuk settlement diterima', async () => {

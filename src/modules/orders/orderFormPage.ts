@@ -282,7 +282,7 @@ export const orderFormPage: PageRenderer = async (context) => {
         <div class="form-section order-summary-section">
           <div class="form-section-head">
             <h2>Ringkasan nilai pesanan</h2>
-            <p>Estimasi ini belum memasukkan biaya marketplace, iklan, dan operasional.</p>
+            <p>Estimasi ini belum memasukkan biaya operasional.</p>
           </div>
           <div class="order-summary" data-order-summary>
             <div><span>Omzet item</span><strong data-preview-gross>Rp 0</strong></div>
@@ -337,7 +337,6 @@ export const orderFormPage: PageRenderer = async (context) => {
         sellerDiscount: Math.max(0, sellerDiscount),
         items,
         completedRefundTotal: existingRefunds,
-        marketplaceFees: 0,
       });
       const revenue = isRevenueOrderStatus(status);
       const gross = readEl('[data-preview-gross]');

@@ -89,7 +89,7 @@ export const storeFormPage: PageRenderer = async (context) => {
               label: 'Nama toko',
               value: store?.name ?? '',
               required: true,
-              placeholder: 'Contoh: Manka Official',
+              placeholder: 'Contoh: Mabu Official',
               idPrefix: 'store',
               span: true,
             })}

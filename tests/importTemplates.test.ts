@@ -112,6 +112,34 @@ describe('import mapping templates', () => {
       }),
     ).rejects.toThrow(/Jenis import tidak valid/);
   });
+
+  it('menyembunyikan template impor biaya marketplace lama tanpa menghapus datanya', async () => {
+    const { db, services } = await createTestContext();
+    await db.execute(
+      `INSERT INTO import_templates (id, name, marketplace, import_type, mapping_json, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?);`,
+      [
+        'legacy-fee-template',
+        'Template biaya lama',
+        'shopee',
+        'fees',
+        JSON.stringify({ orderId: 'Order ID', feeAmount: 'Nominal' }),
+        '2026-01-01T00:00:00.000Z',
+        '2026-01-01T00:00:00.000Z',
+      ],
+    );
+
+    expect(await services.importTemplateService.list()).toEqual([]);
+    expect(await services.importTemplates.list()).toEqual([]);
+    expect(await services.importTemplates.list('fees' as never)).toEqual([]);
+    await expect(services.importTemplateService.get('legacy-fee-template')).rejects.toThrow(
+      /tidak ditemukan/,
+    );
+    const rows = await db.query('SELECT id FROM import_templates WHERE id = ?;', [
+      'legacy-fee-template',
+    ]);
+    expect(rows).toHaveLength(1);
+  });
 });
 
 describe('backup template import', () => {
@@ -157,14 +185,14 @@ describe('backup template import', () => {
       password,
       createdAt,
     );
-    const file = new File([JSON.stringify(envelope, null, 2)], 'template.manka', {
+    const file = new File([JSON.stringify(envelope, null, 2)], 'template.mabu', {
       type: 'application/json',
     });
 
     const target = await createTestContext();
     const inspection = await target.services.backupService.inspectBackup(file, password);
     expect(inspection.tableCounts.import_templates).toBe(1);
-    expect((envelope as BackupEnvelope).format).toBe('manka-backup');
+    expect((envelope as BackupEnvelope).format).toBe('mabu-backup');
 
     await target.services.backupService.restoreBackup(file, password);
     const restored = await target.services.importTemplateService.get(template.id);

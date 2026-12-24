@@ -43,13 +43,19 @@ export class ImportTemplateService {
     this.audit = audit;
   }
 
-  list(importType?: ImportType, marketplace?: StorePlatform): Promise<ImportTemplate[]> {
-    return this.templates.list(importType, marketplace);
+  async list(
+    importType?: ImportType,
+    marketplace?: StorePlatform,
+  ): Promise<ImportTemplate[]> {
+    const templates = await this.templates.list(importType, marketplace);
+    return templates.filter((template) => IMPORT_TYPES.includes(template.importType));
   }
 
   async get(id: string): Promise<ImportTemplate> {
     const template = await this.templates.get(id);
-    if (!template) throw new NotFoundError('Template import tidak ditemukan.');
+    if (!template || !IMPORT_TYPES.includes(template.importType)) {
+      throw new NotFoundError('Template import tidak ditemukan.');
+    }
     return template;
   }
 

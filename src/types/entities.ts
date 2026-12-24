@@ -19,22 +19,6 @@ export const ORDER_STATUSES = [
 ] as const;
 export type OrderStatus = (typeof ORDER_STATUSES)[number];
 
-export const FEE_TYPES = [
-  'admin',
-  'service',
-  'transaction',
-  'commission',
-  'promotion',
-  'other',
-] as const;
-export type FeeType = (typeof FEE_TYPES)[number];
-
-export const FEE_SOURCES = ['actual', 'estimated'] as const;
-export type FeeSource = (typeof FEE_SOURCES)[number];
-
-export const AD_PLATFORMS = ['shopee', 'tiktok', 'meta', 'google', 'other'] as const;
-export type AdPlatform = (typeof AD_PLATFORMS)[number];
-
 export const EXPENSE_CATEGORIES = [
   'salary',
   'electricity',
@@ -191,7 +175,6 @@ export interface OrderListItem extends Order {
   grossSales: Money;
   itemCount: number;
   unitCount: number;
-  marketplaceFees: Money;
   refundTotal: Money;
   netSales: Money;
 }
@@ -199,99 +182,12 @@ export interface OrderListItem extends Order {
 export interface OrderDetail extends Order {
   storeName: string;
   items: OrderItem[];
-  fees: MarketplaceFee[];
   refunds: Refund[];
   grossSales: Money;
   cogs: Money;
-  marketplaceFees: Money;
   refundTotal: Money;
   netSales: Money;
   estimatedProfit: Money;
-}
-
-export interface MarketplaceFee {
-  id: string;
-  storeId: string;
-  orderId: string | null;
-  feeType: FeeType;
-  amount: Money;
-  feeDate: BusinessDate;
-  source: FeeSource;
-  notes: string | null;
-  createdAt: IsoDateTime;
-  updatedAt: IsoDateTime;
-}
-
-export interface MarketplaceFeeListItem extends MarketplaceFee {
-  storeName: string;
-  marketplaceOrderId: string | null;
-}
-
-export interface MarketplaceFeeInput {
-  storeId: string;
-  orderId?: string | null;
-  feeType: FeeType;
-  amount: Money;
-  feeDate: BusinessDate;
-  source: FeeSource;
-  notes?: string | null;
-}
-
-export interface AdvertisingCampaign {
-  id: string;
-  storeId: string | null;
-  platform: AdPlatform;
-  name: string;
-  notes: string | null;
-  createdAt: IsoDateTime;
-  updatedAt: IsoDateTime;
-}
-
-export interface AdvertisingCampaignInput {
-  storeId?: string | null;
-  platform: AdPlatform;
-  name: string;
-  notes?: string | null;
-}
-
-export interface AdvertisingExpense {
-  id: string;
-  campaignId: string;
-  expenseDate: BusinessDate;
-  amount: Money;
-  impressions: number | null;
-  clicks: number | null;
-  attributedOrders: number | null;
-  attributedRevenue: Money | null;
-  notes: string | null;
-  /** Rekening kas sumber dana. Wajib jika biaya sudah dibayar. */
-  accountId: string | null;
-  isPaid: boolean;
-  createdAt: IsoDateTime;
-}
-
-export interface AdvertisingExpenseInput {
-  campaignId: string;
-  expenseDate: BusinessDate;
-  amount: Money;
-  impressions?: number | null;
-  clicks?: number | null;
-  attributedOrders?: number | null;
-  attributedRevenue?: Money | null;
-  notes?: string | null;
-  accountId?: string | null;
-  isPaid?: boolean;
-}
-
-export interface AdvertisingCampaignSummary extends AdvertisingCampaign {
-  storeName: string | null;
-  totalSpend: Money;
-  totalAttributedRevenue: Money | null;
-  totalAttributedOrders: number | null;
-  attributionRows: number;
-  expenseCount: number;
-  roas: number | null;
-  acos: number | null;
 }
 
 export interface OperationalExpense {
@@ -394,7 +290,7 @@ export interface SettlementInput {
   accountId?: string | null;
 }
 
-export const IMPORT_TYPES = ['orders', 'fees', 'settlements'] as const;
+export const IMPORT_TYPES = ['orders', 'settlements'] as const;
 export type ImportType = (typeof IMPORT_TYPES)[number];
 
 /** Pemetaan kolom file ke field import. Null berarti kolom tidak dipakai. */
@@ -478,10 +374,7 @@ export interface DataCounts {
   stores: number;
   products: number;
   orders: number;
-  fees: number;
   refunds: number;
   settlements: number;
-  campaigns: number;
-  expenses: number;
   operationalExpenses: number;
 }

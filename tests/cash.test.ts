@@ -181,7 +181,7 @@ describe('automatic cash posting', () => {
     ).rejects.toThrow(/rekening tujuan wajib/i);
   });
 
-  it('hanya memposting biaya operasional dan iklan yang sudah dibayar', async () => {
+  it('hanya memposting biaya operasional yang sudah dibayar', async () => {
     const { services } = await createTestContext();
     const account = await services.cashService.createAccount({
       name: 'Kas Uang Keluar',
@@ -228,31 +228,37 @@ describe('automatic cash posting', () => {
       }),
     ).rejects.toThrow(/rekening kas wajib/i);
 
-    const campaign = await services.advertisingService.createCampaign({
-      name: 'Ads Shopee',
-      platform: 'shopee',
-      storeId: null,
-      notes: null,
-    });
-    await services.advertisingService.createExpense({
-      campaignId: campaign.id,
-      expenseDate: '2026-02-03',
-      amount: 75_000,
-      notes: null,
-    });
-    expect((await services.cashService.listEntries({ sourceType: 'advertising_expense' })).total).toBe(0);
-
-    await services.advertisingService.createExpense({
-      campaignId: campaign.id,
-      expenseDate: '2026-02-03',
-      amount: 75_000,
+    const legacyEntry = await services.cashService.createAdjustment({
       accountId: account.id,
-      isPaid: true,
+      entryDate: '2026-02-04',
+      direction: 'out',
+      amount: 5_000,
+      description: 'Penyesuaian',
     });
-    const adEntries = await services.cashService.listEntries({ sourceType: 'advertising_expense' });
-    expect(adEntries.total).toBe(1);
-    expect(adEntries.items[0]).toMatchObject({ direction: 'out', amount: 75_000 });
-    expect((await services.cashService.getAccount(account.id)).balance).toBe(825_000);
+    expect(legacyEntry.sourceType).toBe('adjustment');
+    expect((await services.cashService.getAccount(account.id)).balance).toBe(895_000);
+  });
+
+  it('tetap mendukung sumber kas biaya iklan lama tanpa layanan iklan', async () => {
+    const { services } = await createTestContext();
+    const account = await services.cashService.createAccount({
+      name: 'Kas Iklan Lama',
+      type: 'cash',
+      openingBalance: 500_000,
+      status: 'active',
+    });
+    await services.cashService.syncAdvertisingExpense('legacy-ad-1', {
+      accountId: account.id,
+      expenseDate: '2026-02-03',
+      amount: 75_000,
+      description: 'Iklan lama',
+      isPaid: true,
+      notes: null,
+    });
+    const entries = await services.cashService.listEntries({ sourceType: 'advertising_expense' });
+    expect(entries.total).toBe(1);
+    expect(entries.items[0]).toMatchObject({ direction: 'out', amount: 75_000, sourceId: 'legacy-ad-1' });
+    expect((await services.cashService.getAccount(account.id)).balance).toBe(425_000);
   });
 
   it('mencatat refund selesai tanpa settlement sebagai kas keluar', async () => {
@@ -524,7 +530,7 @@ describe('backup kas', () => {
       password,
       createdAt,
     );
-    const file = new File([JSON.stringify(envelope, null, 2)], 'kas.manka', {
+    const file = new File([JSON.stringify(envelope, null, 2)], 'kas.mabu', {
       type: 'application/json',
     });
 
@@ -533,7 +539,7 @@ describe('backup kas', () => {
     expect(inspection.schemaVersion).toBe(LATEST_SCHEMA_VERSION);
     expect(inspection.tableCounts.cash_accounts).toBe(1);
     expect(inspection.tableCounts.cash_entries).toBe(1);
-    expect((envelope as BackupEnvelope).format).toBe('manka-backup');
+    expect((envelope as BackupEnvelope).format).toBe('mabu-backup');
 
     await target.services.backupService.restoreBackup(file, password);
     const restored = await target.services.cashService.getAccount(account.id);

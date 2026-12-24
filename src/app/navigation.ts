@@ -30,24 +30,10 @@ export const MAIN_NAV: NavItem[] = [
     section: 'main',
   },
   {
-    href: '/production',
-    label: 'Produksi',
-    iconName: 'factory',
-    match: ['/production'],
-    section: 'main',
-  },
-  {
     href: '/products',
     label: 'Produk',
     iconName: 'package',
     match: ['/products'],
-    section: 'main',
-  },
-  {
-    href: '/materials',
-    label: 'Material',
-    iconName: 'boxes',
-    match: ['/materials'],
     section: 'main',
   },
   {
@@ -93,20 +79,6 @@ export const FINANCE_NAV: NavItem[] = [
     label: 'Kas & rekening',
     iconName: 'landmark',
     match: ['/finance/cash'],
-    section: 'finance',
-  },
-  {
-    href: '/finance/fees',
-    label: 'Biaya marketplace',
-    iconName: 'credit-card',
-    match: ['/finance/fees'],
-    section: 'finance',
-  },
-  {
-    href: '/finance/ads',
-    label: 'Iklan',
-    iconName: 'megaphone',
-    match: ['/finance/ads'],
     section: 'finance',
   },
   {
@@ -165,8 +137,6 @@ export const MOBILE_NAV: NavItem[] = [
       '/more',
       '/stores',
       '/reports',
-      '/production',
-      '/materials',
       '/imports',
       '/health',
       '/settings',
@@ -182,9 +152,7 @@ export function activeMainHref(path: string): string {
   if (path.startsWith('/finance')) return '/finance';
   if (path.startsWith('/stores')) return '/stores';
   if (path.startsWith('/orders')) return '/orders';
-  if (path.startsWith('/production')) return '/production';
   if (path.startsWith('/products')) return '/products';
-  if (path.startsWith('/materials')) return '/materials';
   if (path.startsWith('/reports')) return '/reports';
   if (path.startsWith('/imports')) return '/more';
   if (path.startsWith('/health')) return '/more';

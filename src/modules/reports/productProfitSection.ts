@@ -67,7 +67,6 @@ export function productProfitSection(report: ReportData): string {
     formatRupiah(row.refunds),
     formatRupiah(row.netSales),
     formatRupiah(row.cogs),
-    formatRupiah(row.marketplaceFees),
     `<span class="${row.netProfit >= 0 ? 'value-positive' : 'value-negative'}">${formatRupiah(row.netProfit)}</span>`,
     row.marginPercent === null ? 'N/A' : formatPercent(row.marginPercent),
     row.hasMissingHpp ? badge('Tanpa HPP', 'warning') : badge('Lengkap', 'success'),
@@ -80,7 +79,7 @@ export function productProfitSection(report: ReportData): string {
         value: formatRupiah(products.totals.netProfit),
         iconName: 'trending-up',
         tone: products.totals.netProfit >= 0 ? 'positive' : 'negative',
-        hint: 'Setelah HPP dan fee marketplace',
+        hint: 'Setelah HPP',
       })}
       ${kpiCard({
         label: 'Penjualan bersih',
@@ -134,11 +133,11 @@ export function productProfitSection(report: ReportData): string {
       subtitle: `${formatNumber(products.rows.length)} produk · ${formatNumber(products.totals.orderCount)} pesanan`,
       padded: false,
       body: dataTable(
-        ['Produk', 'Unit terjual', 'Omzet', 'Diskon', 'Refund', 'Bersih', 'HPP', 'Fee MP', 'Laba bersih', 'Margin', 'Status HPP'],
+        ['Produk', 'Unit terjual', 'Omzet', 'Diskon', 'Refund', 'Bersih', 'HPP', 'Laba bersih', 'Margin', 'Status HPP'],
         rows,
       ),
     })}
 
-    <p class="inline-note">${icon('info')} Diskon penjual, refund, dan fee marketplace level pesanan dialokasikan proporsional terhadap omzet item. Refund dan fee mengikuti pesanan asalnya, sehingga laba produk bisa berbeda dari laba harian yang memakai tanggal transaksi. Fee marketplace tanpa pesanan, biaya iklan, dan biaya operasional tidak dialokasikan ke produk.</p>
+    <p class="inline-note">${icon('info')} Diskon penjual dan refund level pesanan dialokasikan proporsional terhadap omzet item. Refund mengikuti pesanan asalnya, sehingga laba produk bisa berbeda dari laba harian yang memakai tanggal transaksi. Biaya operasional tidak dialokasikan ke produk.</p>
   `;
 }

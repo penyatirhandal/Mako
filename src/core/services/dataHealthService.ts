@@ -4,7 +4,6 @@ import type {
   DataHealthReport,
   DataHealthSeverity,
 } from '@/types/health';
-import type { OrderRepository } from '@/core/repositories/orderRepository';
 import type { ProductRepository } from '@/core/repositories/productRepository';
 import type { SettlementRepository } from '@/core/repositories/settlementRepository';
 import type { SettingsRepository } from '@/core/repositories/settingsRepository';
@@ -39,18 +38,15 @@ function check(
 }
 
 export class DataHealthService {
-  private readonly orders: OrderRepository;
   private readonly products: ProductRepository;
   private readonly settlements: SettlementRepository;
   private readonly settings: SettingsRepository;
 
   constructor(
-    orders: OrderRepository,
     products: ProductRepository,
     settlements: SettlementRepository,
     settings: SettingsRepository,
   ) {
-    this.orders = orders;
     this.products = products;
     this.settlements = settlements;
     this.settings = settings;
@@ -58,21 +54,13 @@ export class DataHealthService {
 
   async check(now: Date = new Date()): Promise<DataHealthReport> {
     const today = todayJakarta();
-    const [ordersWithoutFees, products, pendingSettlements, lastBackupAt] = await Promise.all([
-      this.orders.findCompletedWithoutFees(),
+    const [products, pendingSettlements, lastBackupAt] = await Promise.all([
       this.products.list({ status: 'active' }),
       this.settlements.findPendingBefore(addDays(today, -SETTLEMENT_MAX_AGE_DAYS)),
       this.settings.get(LAST_BACKUP_AT_KEY),
     ]);
 
     const productsWithoutHpp = products.filter((product) => product.currentCost === 0);
-
-    const orderItems: DataHealthItem[] = ordersWithoutFees.map((order) => ({
-      id: order.id,
-      title: `#${order.marketplaceOrderId}`,
-      description: `${order.storeName} · ${formatBusinessDate(order.orderDate)}`,
-      href: `#/orders/${order.id}`,
-    }));
 
     const productItems: DataHealthItem[] = productsWithoutHpp.map((product) => ({
       id: product.id,
@@ -117,15 +105,6 @@ export class DataHealthService {
     }
 
     const checks: DataHealthCheck[] = [
-      check(
-        'completed_orders_without_fees',
-        'Pesanan selesai tanpa biaya marketplace',
-        'Laba pesanan bisa terlalu besar jika fee aktual belum dicatat.',
-        'warning',
-        orderItems,
-        '/orders?status=completed',
-        'Lihat pesanan selesai',
-      ),
       check(
         'products_without_hpp',
         'Produk aktif dengan HPP 0',

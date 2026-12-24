@@ -44,8 +44,6 @@ export const dashboardPage: PageRenderer = async (context) => {
     const hasActivity =
       summary.orderCount > 0 ||
       summary.grossSales !== 0 ||
-      summary.marketplaceFees !== 0 ||
-      summary.advertisingSpend !== 0 ||
       summary.operationalExpenses !== 0 ||
       summary.refunds !== 0;
 
@@ -170,7 +168,7 @@ export const dashboardPage: PageRenderer = async (context) => {
           })}
           ${card({
             title: 'Laba operasional harian',
-            subtitle: 'Setelah HPP, biaya marketplace, iklan, dan operasional',
+            subtitle: 'Setelah HPP dan biaya operasional',
             body: '<div class="chart-box"><canvas id="dashboard-profit-chart" aria-label="Grafik laba operasional" role="img"></canvas></div>',
           })}
         </div>
@@ -184,9 +182,6 @@ export const dashboardPage: PageRenderer = async (context) => {
               <ul class="cost-list">
                 <li><span>${icon('refresh-cw')} Refund selesai</span><strong class="value-negative">${formatRupiah(-summary.refunds)}</strong></li>
                 <li><span>${icon('package')} HPP terjual</span><strong>${formatRupiah(summary.cogs)}</strong></li>
-                <li><span>${icon('credit-card')} Biaya marketplace</span><strong>${formatRupiah(summary.marketplaceFees)}</strong></li>
-                ${summary.marketplaceFeesEstimated > 0 ? `<li class="cost-sub"><span>Termasuk estimasi</span><strong>${formatRupiah(summary.marketplaceFeesEstimated)}</strong></li>` : ''}
-                <li><span>${icon('megaphone')} Biaya iklan</span><strong>${formatRupiah(summary.advertisingSpend)}</strong></li>
                 <li><span>${icon('receipt')} Biaya operasional</span><strong>${formatRupiah(summary.operationalExpenses)}</strong></li>
                 <li><span>${icon('banknote')} Dana settlement diterima</span><strong>${formatRupiah(data.receivedSettlements)}</strong></li>
               </ul>
@@ -252,8 +247,7 @@ export const dashboardPage: PageRenderer = async (context) => {
       ${kpiGrid}
       ${hasStores ? cashCard : ''}
       ${hasStores ? healthCard : ''}
-      ${hasStores && hasActivity && summary.hasEstimatedFees ? `<p class="inline-note note-warning">${icon('triangle-alert')} Sebagian biaya marketplace adalah estimasi. Laba operasional dapat berubah saat biaya aktual dicatat.</p>` : ''}
-      ${activeStoreName && (summary.sharedAdvertisingSpend > 0 || summary.sharedOperationalExpenses > 0) ? `<p class="inline-note">${icon('info')} Biaya bersama tidak dialokasikan ke toko yang dipilih.</p>` : ''}
+      ${activeStoreName && summary.sharedOperationalExpenses > 0 ? `<p class="inline-note">${icon('info')} Biaya bersama tidak dialokasikan ke toko yang dipilih.</p>` : ''}
       <div class="dashboard-stack">${activityContent}</div>
     `;
 

@@ -47,19 +47,19 @@ jobs:
 
           - Sourcemap dan kode tidak diminifikasi
           - DevTools terbuka otomatis saat aplikasi dijalankan
-          - Remote debugging Chromium aktif di http://127.0.0.1:9222 (ubah dengan MANKA_DEBUG_PORT)
-          - Jalankan: chmod +x Manka-*-debug.AppImage && ./Manka-*-debug.AppImage"
+          - Remote debugging Chromium aktif di http://127.0.0.1:9222 (ubah dengan MABU_DEBUG_PORT)
+          - Jalankan: chmod +x Mabu-*-debug.AppImage && ./Mabu-*-debug.AppImage"
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" release/*.AppImage release/SHA256SUMS.txt --clobber
           elif [ "${GITHUB_REF_TYPE}" = "tag" ]; then
             gh release create "$TAG" release/*.AppImage release/SHA256SUMS.txt \
               --prerelease \
-              --title "Manka Debug AppImage ${TAG}" \
+              --title "Mabu Debug AppImage ${TAG}" \
               --notes "$NOTES"
           else
             gh release create "$TAG" release/*.AppImage release/SHA256SUMS.txt \
               --target "${GITHUB_SHA}" \
               --prerelease \
-              --title "Manka Debug AppImage ${TAG}" \
+              --title "Mabu Debug AppImage ${TAG}" \
               --notes "$NOTES"
           fi

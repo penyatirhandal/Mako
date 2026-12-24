@@ -152,7 +152,7 @@ export const importTemplateListPage: PageRenderer = async (context) => {
                 title: hasFilters ? 'Template tidak ditemukan' : 'Belum ada template',
                 description: hasFilters
                   ? 'Tidak ada template yang sesuai filter.'
-                  : 'Buat template secara manual di sini, atau simpan pemetaan langsung dari wizard import pesanan, biaya, dan settlement.',
+                  : 'Buat template secara manual di sini, atau simpan pemetaan langsung dari wizard import pesanan dan settlement.',
                 action: hasFilters
                   ? `<a class="btn btn-secondary" href="#/imports/templates">${icon('refresh-cw')}<span>Reset filter</span></a>`
                   : linkButton('/imports/templates/new', 'Tambah template pertama', 'btn btn-primary', 'plus'),
@@ -224,7 +224,6 @@ export const importTemplateFormPage: PageRenderer = async (context) => {
     let currentType: ImportType = initialType;
     const mappingsByType: Record<ImportType, ImportMappingValues> = {
       orders: initialType === 'orders' ? { ...initialMapping } : {},
-      fees: initialType === 'fees' ? { ...initialMapping } : {},
       settlements: initialType === 'settlements' ? { ...initialMapping } : {},
     };
 
@@ -249,7 +248,7 @@ export const importTemplateFormPage: PageRenderer = async (context) => {
               label: 'Nama template',
               value: template?.name ?? '',
               required: true,
-              placeholder: 'Contoh: Shopee laporan biaya',
+              placeholder: 'Contoh: Shopee laporan pesanan',
               help: 'Maksimal 100 karakter.',
               idPrefix: 'template',
             })}

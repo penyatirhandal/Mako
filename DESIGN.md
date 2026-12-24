@@ -1,113 +1,115 @@
 # DESIGN SYSTEM
-# Konveksi Business Manager
+# Mabu - management business
 
-**Versi:** 2.1
-**Design Direction:** Neo-Brutalism (default), Minimalism, dan Glassmorphism
-**Platform:** Android-first  
+**Versi:** 3.0  
+**Design Direction:** Glassmorphism dengan palet warna dinamis  
+**Platform:** Android-first, browser, dan Linux  
 **Layout:** Responsive Mobile Dashboard
 
 ---
 
 ## 1. Design Philosophy
 
-Aplikasi harus terasa seperti alat kerja yang tegas dan mudah dipindai: blok warna solid, garis hitam tebal, bayangan keras, dan tipografi berat.
+Mabu harus terasa seperti panel kaca modern yang tenang dan mudah dipindai: latar gradien lembut, permukaan translusen dengan blur, sudut membulat, dan bayangan berwarna lembut. Fokus utama tetap kejelasan data bisnis, bukan dekorasi.
 
 Prinsip:
-- Border hitam tebal (2–3px) di setiap permukaan: kartu, tombol, input, tabel, modal.
-- Hard shadow offset tanpa blur (`2px 2px 0` sampai `10px 10px 0`) dengan warna hitam.
-- Sudut tajam (radius 0) di semua komponen; hanya spinner yang tetap bulat.
-- Warna blok padat: kuning, biru listrik, hijau, merah, oranye, krem.
-- Tipografi tebal: judul uppercase 900, label uppercase 800.
-- Kontras teks minimal WCAG AA di atas semua blok warna.
-- Interaksi "tekan": tombol terangkat saat hover dan turun saat ditekan.
 
-Hindari pada tema Neo-Brutalism (default):
-- Gradient dan glassmorphism.
-- Soft shadow, blur, atau elevasi halus.
-- Sudut membulat besar dan badge pill.
-- Warna pastel pucat tanpa border hitam.
-- Emoji sebagai pengganti icon.
+- Panel kaca (`rgba(255, 255, 255, ...)` + `backdrop-filter: blur(...)`) untuk kartu, sidebar, topbar, modal, dan toast.
+- Latar gradien lembut dengan tiga glow radial yang mengikuti warna palet aktif.
+- Border tipis 1px putih transparan; tidak ada border hitam tebal atau hard shadow.
+- Sudut membulat: `12px` untuk kontrol kecil, `18px` untuk kartu, `24–28px` untuk panel besar.
+- Tipografi Inter dengan judul non-uppercase, tebal sedang, dan tracking rapat.
+- Kontras teks minimal WCAG AA di atas semua permukaan kaca.
+- Warna palet mengubah aksen, latar, glow, dan teks; struktur serta komponen tidak berubah.
+
+Hindari:
+
+- Border hitam tebal, sudut tajam, atau hard shadow ala Neo-Brutalism.
+- Tema Minimalism atau pergantian tema selain Glassmorphism.
+- Gradient pada teks yang mengganggu keterbacaan.
+- Warna yang tidak mengikuti token palet.
+- Emoji sebagai pengganti ikon.
 - Ukuran font yang tidak konsisten.
-
-Tema alternatif dijelaskan di bagian **Theme System**; aturan layout, hierarki informasi, kontras, dan aksesibilitas tetap berlaku untuk semua tema.
+- Kartu dekoratif tanpa informasi atau aksi.
 
 ## 2. Visual Identity
 
-### Color Palette
+### Palet Warna Glassmorphism
 
-| Token | Color | Usage |
-|---|---|---|
-| Ink | #0A0A0A | Border, teks utama, shadow, nav aktif |
-| Background | #FFF4DC | Latar utama (krem) |
-| Surface | #FFFFFF | Kartu dan panel |
-| Yellow | #FFD43B | Sidebar, header tabel, KPI default, aksen |
-| Yellow Soft | #FFF3BF | Form actions, highlight, panel catatan |
-| Primary | #2B5CFF | Primary action, fokus, link |
-| Primary Dark | #1E45D8 | Hover primary action |
-| Success | #0A7A43 | Profit dan sukses |
-| Success Soft | #B9F6CA | Badge/KPI/alert sukses |
-| Warning | #B45309 | Peringatan |
-| Warning Soft | #FFE8A3 | Badge/KPI/alert peringatan |
-| Danger | #D92D20 | Kerugian dan destruktif |
-| Danger Soft | #FFC9C5 | Badge/KPI/alert bahaya |
-| Info | #0B6BCB | Informasi |
-| Info Soft | #BFE6FF | Badge/KPI/alert informasi |
+Pilihan palet aktif disimpan di perangkat dan diterapkan lewat variabel CSS `--palette-*` pada `<html>`.
+
+| Palet | ID | Primer | Sekunder | Latar | Tema gelap teks |
+| --- | --- | --- | --- | --- | --- |
+| **Indigo** (default) | `indigo` | `#6366F1` | `#8B5CF6` | `#EEF2FF` | `#1E1B4B` |
+| **Zamrud** | `emerald` | `#10B981` | `#14B8A6` | `#ECFDF5` | `#10352B` |
+| **Mawar** | `rose` | `#EC4899` | `#C026D3` | `#FFF1F2` | `#3B0A24` |
+| **Mentari** | `amber` | `#F59E0B` | `#FB923C` | `#FFFBEB` | `#3B2606` |
+| **Samudra** | `ocean` | `#0EA5E9` | `#06B6D4` | `#F0F9FF` | `#0C2D48` |
+
+Token palet di `src/core/theme.ts` dan `src/styles/themes/glassmorphism.css`:
+
+- `--palette-primary`, `--palette-primary-dark`, `--palette-primary-deep`, `--palette-primary-rgb`
+- `--palette-secondary`, `--palette-secondary-dark`, `--palette-secondary-rgb`
+- `--palette-ink`, `--palette-text-secondary`, `--palette-text-tertiary`
+- `--palette-bg`, `--palette-bg-1`, `--palette-bg-2`, `--palette-bg-3`
+- `--palette-glow-1-rgb`, `--palette-glow-2-rgb`, `--palette-glow-3-rgb`
+- `--palette-shadow-rgb`
+
+### Color Tokens Semantik
+
+| Token | Warna | Penggunaan |
+| --- | --- | --- |
+| Primary | Mengikuti palet | Aksi utama, fokus, tautan |
+| Success | `#047857` di atas tint hijau | Profit, sukses, badge aktif |
+| Warning | `#B45309` di atas tint amber | Peringatan, status pending |
+| Danger | `#DC2626` di atas tint merah | Kerugian, destruktif, error |
+| Info | `#0284C7` di atas tint biru | Informasi, status diproses |
+| Surface | Putih transparan | Kartu dan panel kaca |
+| Surface muted | Putih lebih transparan | Area sekunder di dalam kartu |
+| Text secondary | Turunan `ink` | Deskripsi dan caption |
+| Text tertiary | Turunan `ink` | Metadata dan placeholder |
+
+Warna tidak boleh menjadi satu-satunya cara menyampaikan status. Tambahkan label, ikon, atau teks.
 
 ### Platform Identity
 
-- Shopee: garis atas kartu oranye (#EE4D2D) sebagai penanda platform.
-- TikTok Shop: garis atas kartu hitam (#0A0A0A).
-- Platform lain: garis atas kartu biru primer.
+- Shopee: aksen oranye `#EE4D2D`.
+- TikTok Shop: aksen gelap `#0A0A0A`.
+- Platform lain: aksen primer palet aktif.
 - Warna platform hanya menjadi penanda toko atau platform.
 
-### Semantic Colors
+### Palette System
 
-- Keuntungan: hijau di atas tint hijau.
-- Kerugian: merah di atas tint merah.
-- Informasi: biru di atas tint biru.
-- Peringatan: amber di atas tint kuning.
-- Netral: krem/abu di atas tint netral.
+Tampilan selalu memakai Glassmorphism:
 
-Warna tidak boleh menjadi satu-satunya cara untuk menyampaikan status. Tambahkan label atau ikon.
+- `<html data-theme="glassmorphism" data-palette="<id>">`.
+- Preferensi palet disimpan di `localStorage` dengan kunci `mabu.palette`.
+- Palet default: `indigo`.
+- Perubahan palet memancarkan event `mabu:palettechange` dan disinkronkan antar-tab lewat event `storage`.
+- `meta[name="theme-color"]` mengikuti warna latar palet aktif.
+- Palet tidak memengaruhi data, rute, fungsi halaman, atau isi backup.
 
-### Theme System
+Kontrol palet:
 
-Tampilan diatur oleh atribut `data-theme` pada `<html>` dengan tiga pilihan. Preferensi disimpan di `localStorage` (`manka.theme`) dan hanya berlaku di perangkat tersebut; tidak ikut backup data.
+- Tombol **Ganti warna palet** di topbar (ikon palet + nama palet aktif di desktop; ikon saja di mobile dengan `aria-label` yang menyebut palet aktif) memutar urutan Indigo → Zamrud → Mawar → Mentari → Samudra → Indigo.
+- Kartu **Warna palet** di Pengaturan menampilkan lima opsi dengan pratinjau swatch mini, status aktif, dan `aria-pressed`; memilih opsi langsung menerapkan palet dan menampilkan toast konfirmasi.
 
-| Tema | `data-theme` | Karakter visual |
-| --- | --- | --- |
-| Neo-Brutalism | `brutalism` | Default. Border hitam tebal, hard shadow, radius 0, blok warna berani, judul uppercase berat. |
-| Minimalism | `minimalism` | Latar `#F7F8FA`, permukaan putih, border 1px `#E4E7EC`, sudut 8–12px, bayangan lembut, aksen biru `#2563EB`, judul dan tombol non-uppercase. |
-| Glassmorphism | `glassmorphism` | Latar gradien indigo–pink–cyan, panel translusen dengan `backdrop-filter` blur, sudut 12–18px, aksen gradien indigo–ungu, bayangan berwarna lembut. |
-
-Prinsip implementasi tema:
-
-- Token dasar di `src/styles/main.css`: `--border-width`, `--border-color`, `--radius*`, `--shadow-hard-*`, `--divider-*`, `--modal-backdrop`, `--spinner-track`, `--toast-accent-width`, `--neutral-soft`, `--disabled-bg`.
-- Override tema berada di `src/styles/themes/minimalism.css` dan `src/styles/themes/glassmorphism.css`, diimpor setelah `main.css`.
-- Jangan menulis nilai border, radius, atau shadow baru yang mengabaikan token pada komponen bersama.
-- Semua tema wajib menjaga kontras teks WCAG AA, fokus keyboard terlihat, target sentuh memadai, dan status yang tidak bergantung pada warna saja.
-- Perubahan tema tidak boleh mengubah data, rute, atau fungsi halaman.
-- Meta `theme-color` mengikuti tema aktif (`#FFF4DC`, `#F7F8FA`, `#EEF2FF`).
-
-Kontrol tema:
-
-- Tombol siklus di topbar (ikon palet + nama tema aktif di desktop, ikon saja di mobile dengan `aria-label` yang menyebut tema aktif) memutar urutan Neo-Brutalism → Minimalism → Glassmorphism.
-- Kartu **Tema tampilan** di Pengaturan menampilkan tiga opsi dengan pratinjau mini, status aktif, dan `aria-pressed`; memilih opsi langsung menerapkan tema dan menampilkan toast konfirmasi.
+Token dasar dan override berada di `src/styles/main.css` dan `src/styles/themes/glassmorphism.css`; logika palet berada di `src/core/theme.ts` dan diinisialisasi di `src/themeBoot.ts` serta `src/main.ts`.
 
 ## 3. Typography
 
 Font: Inter (400, 500, 600, 700, 800, 900) dengan system UI fallback.
 
 | Element | Size | Weight | Catatan |
-|---|---:|---:|---|
-| Page title | clamp(26–40px) | 900 | Uppercase, tracking rapat |
-| Section title | 18px | 900 | Uppercase |
-| Card title | 14px | 800 | Uppercase |
-| Form/field label | 11px | 800 | Uppercase, tracking 0.05em |
+| --- | ---: | ---: | --- |
+| Page title | clamp(26–40px) | 800 | Non-uppercase, tracking rapat |
+| Section title | 18px | 700 | Non-uppercase |
+| Card title | 14px | 700 | Non-uppercase |
+| Form/field label | 11–12px | 600 | Non-uppercase |
 | Body | 14px | 400–500 | Line-height 1.55 |
 | Caption | 12px | 500 | |
-| KPI value | 22–30px | 900 | Tracking -0.04em |
-| Button | 12.5px | 800 | Uppercase, tracking 0.04em |
+| KPI value | 22–30px | 700 | Tracking -0.03em |
+| Button | 13px | 600 | Non-uppercase |
 
 Gunakan line-height yang nyaman dan jangan terlalu banyak variasi ukuran font dalam satu layar.
 
@@ -115,18 +117,17 @@ Gunakan line-height yang nyaman dan jangan terlalu banyak variasi ukuran font da
 
 ### Desktop / Tablet
 
-- Sidebar kiri kuning (#FFD43B) dengan border kanan 3px hitam; item aktif blok hitam dengan teks kuning.
-- Main content di sebelah kanan dengan latar krem.
-- Topbar sticky dengan border bawah 3px hitam untuk tanggal, pencarian, dan status data lokal.
-- Konten menggunakan grid responsif; kartu memakai hard shadow 5px.
+- Sidebar kiri kaca (`backdrop-filter: blur(24px) saturate(160%)`) dengan lebar 260px, item aktif memakai gradien primer–sekunder palet.
+- Konten utama di atas latar gradien tiga warna dengan glow radial.
+- Topbar sticky kaca untuk konteks halaman, pencarian, tombol ganti warna palet, dan badge status lokal.
+- Konten memakai grid responsif; kartu kaca dengan radius 18px dan bayangan lembut berwarna.
 
 ### Mobile
 
-- Header ringkas dengan border bawah 3px hitam.
-- Bottom navigation kuning dengan border atas 3px hitam; item aktif blok hitam.
+- Header ringkas dengan brand mark Mabu.
+- Bottom navigation kaca dengan lima menu utama; item aktif memakai gradien primer–sekunder.
 - Konten satu kolom; tombol utama mudah dijangkau ibu jari.
-- Tabel berubah menjadi kartu dengan border 2px hitam dan hard shadow 3px.
-- Form menggunakan lebar penuh; aksi form menempel nyaman.
+- Tabel berubah menjadi kartu kaca; form memakai lebar penuh dan aksi form menempel nyaman.
 
 ### Spacing
 
@@ -142,23 +143,28 @@ Gunakan kelipatan 4px.
 
 ### Radius
 
-- Semua komponen: 0 (sudut tajam).
-- Pengecualian: spinner loading tetap bulat.
+- Kontrol kecil dan input: `12px` (`--radius-sm`).
+- Kartu dan panel: `18px` (`--radius`).
+- Panel besar/modal: `24px` (`--radius-lg`).
+- Panel hero: `28px` (`--radius-xl`).
+- Badge dan pill: `999px`.
+- Checkmark pilihan palet: lingkaran.
 
 ### Shadows
 
-Hard shadow tanpa blur, selalu offset kanan-bawah:
+Bayangan lembut berwarna dengan opacity rendah:
 
-- Small: `2px 2px 0 #0A0A0A`.
-- Medium: `4px 4px 0 #0A0A0A`.
-- Large: `8px 8px 0 #0A0A0A`.
-- Modal: `10px 10px 0 #0A0A0A`.
+- Small: `0 2px 8px rgba(shadow, 0.06)`.
+- Medium: `0 4px 12px rgba(shadow, 0.08)`.
+- Large: `0 10px 28px rgba(shadow, 0.13)`.
+- Modal: `0 24px 64px rgba(shadow, 0.18)`.
+- Aksen primer: `0 8px 24px rgba(primary, 0.28)`.
 
-Hover mengangkat elemen (`translate(-2px, -2px)`) dengan shadow lebih panjang; active menekan elemen (`translate(2px, 2px)`) dengan shadow 1px.
+Hover mengangkat elemen sedikit (`translateY(-2px)`) dengan bayangan lebih lembut; active tidak memakai efek hard press.
 
 ## 5. Navigation
 
-Menu utama:
+Menu utama sidebar:
 
 1. Dashboard
 2. Toko
@@ -166,16 +172,28 @@ Menu utama:
 4. Produk
 5. Keuangan
 6. Laporan
-7. Pengaturan
+7. Kesehatan
+8. Pengaturan
 
-Menu Keuangan dapat memiliki submenu:
-- Biaya marketplace.
-- Iklan.
-- Operasional.
-- Refund.
-- Settlement.
+Submenu Keuangan:
 
-Pada mobile, gunakan bottom navigation untuk menu yang paling sering digunakan dan sediakan menu lainnya melalui halaman navigasi tambahan.
+- Ringkasan
+- Kas & rekening
+- Operasional
+- Refund
+- Settlement
+
+Navigasi mobile:
+
+1. Dashboard
+2. Pesanan
+3. Produk
+4. Keuangan
+5. Lainnya
+
+Halaman **Lainnya** memuat tautan ke Toko & profil, Pesanan, Import pesanan, Template import, Produk & HPP, Laporan, Kesehatan data, Pengaturan & backup, serta pintasan keuangan (kas & rekening, biaya operasional, refund, settlement, import settlement).
+
+Tidak ada menu Produksi, Material, Biaya marketplace, atau Iklan.
 
 ## 6. Page Design
 
@@ -185,31 +203,26 @@ Susunan:
 
 1. Header dengan judul dan filter periode.
 2. Filter toko.
-3. KPI omzet, penjualan bersih, dan keuntungan.
-4. Grafik penjualan.
-5. Grafik keuntungan.
-6. Ringkasan biaya.
+3. KPI omzet, penjualan bersih, laba operasional, dan jumlah pesanan.
+4. Kartu kas & pencairan serta kesehatan data.
+5. Grafik omzet/penjualan bersih dan grafik laba operasional.
+6. Ringkasan biaya (refund, HPP, biaya operasional, settlement diterima).
 7. Performa toko.
 8. Transaksi terbaru.
 
-KPI harus memiliki:
-- Label.
-- Nilai.
-- Periode.
-- Perbandingan jika tersedia.
-
-Jangan menggunakan angka contoh seolah-olah data asli.
+KPI harus memiliki label, nilai, periode, dan perbandingan bila tersedia. Jangan menggunakan angka contoh seolah-olah data asli.
 
 ### 6.2 Store List
 
-Tampilkan daftar toko dalam bentuk card atau list.
+Tampilkan daftar toko dalam bentuk kartu atau list.
 
 Setiap item:
-- Logo atau icon platform.
+
+- Ikon platform.
 - Nama toko.
 - Platform.
 - Status aktif/arsip.
-- Ringkasan performa jika diperlukan.
+- Ringkasan performa bila diperlukan.
 - Tombol detail.
 
 ### 6.3 Store Profile
@@ -217,12 +230,11 @@ Setiap item:
 Halaman detail toko memiliki tab:
 
 - Ringkasan.
-- Profile Toko.
+- Profil toko.
 - Pesanan.
 - Keuangan.
-- Iklan.
 
-Profile Toko berisi:
+Profil toko berisi:
 
 **Informasi toko**
 - Nama toko.
@@ -238,6 +250,7 @@ Profile Toko berisi:
 - Kata sandi.
 
 Aturan UI:
+
 - Field opsional boleh kosong.
 - Kata sandi disamarkan secara default.
 - Gunakan tombol tampilkan/sembunyikan.
@@ -249,15 +262,17 @@ Aturan UI:
 ### 6.4 Order Management
 
 Bagian atas:
+
 - Judul.
 - Filter toko.
 - Filter status.
 - Filter tanggal.
-- Search nomor pesanan.
+- Pencarian nomor pesanan.
 - Tombol tambah pesanan.
 - Tombol import.
 
 Tabel desktop:
+
 - Nomor pesanan.
 - Toko.
 - Tanggal.
@@ -265,14 +280,14 @@ Tabel desktop:
 - Status.
 - Aksi.
 
-Mobile:
-- Card pesanan.
-- Nomor pesanan terlihat jelas.
-- Total dan status mudah dipindai.
+Mobile: kartu pesanan dengan nomor pesanan jelas, total, dan status yang mudah dipindai.
+
+Detail pesanan menampilkan item, diskon, ongkir, refund, HPP snapshot, laba estimasi, dan tautan terkait. Tidak ada tahap produksi atau biaya marketplace.
 
 ### 6.5 Product Management
 
 Tampilkan:
+
 - Nama produk.
 - SKU.
 - Harga jual.
@@ -281,35 +296,46 @@ Tampilkan:
 - Status.
 
 Detail produk:
+
 - Informasi utama.
 - Varian.
 - Riwayat HPP.
 - Riwayat harga jual.
 
+HPP diisi manual; tidak ada BOM atau material.
+
 ### 6.6 Financial Pages
 
 Gunakan pemisahan visual yang jelas untuk:
+
 - Pendapatan.
-- Potongan.
-- Biaya.
+- Diskon.
+- HPP.
+- Biaya operasional.
 - Refund.
 - Pencairan.
 - Keuntungan.
+- Saldo kas.
 
-Nilai negatif harus mudah dikenali.
-
-Jangan menyatukan seluruh transaksi keuangan menjadi satu angka tanpa rincian.
+Nilai negatif harus mudah dikenali. Jangan menyatukan seluruh transaksi keuangan menjadi satu angka tanpa rincian.
 
 ### 6.7 Reports
 
+- Tab ringkasan keuangan dan laba produk.
 - Filter tanggal.
 - Filter toko.
 - Ringkasan metrik.
 - Tabel rincian.
 - Grafik bila relevan.
-- Export.
+- Ekspor CSV/XLSX/PDF.
 
 Sediakan empty state jika tidak ada data.
+
+### 6.8 Import & Template Import
+
+- Wizard import pesanan dan settlement dengan langkah pilih file/toko, petakan kolom, pratinjau, dan hasil.
+- Tabel pratinjau memisahkan baris siap, duplikat, dan bermasalah.
+- Template import menampilkan daftar pemetaan tersimpan per marketplace dan jenis import (`Pesanan`/`Settlement`).
 
 ## 7. Components
 
@@ -336,9 +362,9 @@ Komponen dasar:
 - Error State.
 - Loading Skeleton.
 - Chart Container.
-- Theme Picker (kartu pratinjau tema dengan status aktif) dan tombol siklus tema di topbar.
+- Palette Picker (kartu pratinjau swatch dengan status aktif) dan tombol siklus **Ganti warna palet** di topbar.
 
-Semua komponen harus reusable dan konsisten di ketiga tema.
+Semua komponen harus reusable, konsisten dengan tema Glassmorphism, dan mengikuti token palet.
 
 ## 8. Interaction Design
 
@@ -346,6 +372,7 @@ Semua komponen harus reusable dan konsisten di ketiga tema.
 
 - Primary untuk tindakan utama.
 - Secondary untuk tindakan alternatif.
+- Ghost untuk aksi ringan.
 - Danger untuk tindakan destruktif.
 - Disabled saat tindakan tidak tersedia.
 - Loading saat proses berjalan.
@@ -361,6 +388,7 @@ Semua komponen harus reusable dan konsisten di ketiga tema.
 ### Destructive Actions
 
 Penghapusan toko, pesanan, atau data penting harus memiliki:
+
 - Dialog konfirmasi.
 - Penjelasan dampak.
 - Tombol batal.
@@ -369,21 +397,24 @@ Penghapusan toko, pesanan, atau data penting harus memiliki:
 ### Feedback
 
 Setiap tindakan penting harus memberikan feedback:
+
 - Berhasil disimpan.
 - Gagal disimpan.
 - Import selesai.
 - Data tidak valid.
 - Backup berhasil.
+- Warna palet diterapkan.
 
 ## 9. Responsive & Accessibility
 
 - Target sentuh minimal sekitar 44x44px.
-- Kontras teks memadai.
-- Fokus keyboard terlihat.
+- Kontras teks memadai di atas panel kaca.
+- Fokus keyboard terlihat (`outline: 2px solid var(--primary)`).
 - Form memiliki label.
 - Icon button memiliki accessible label.
 - Jangan mengandalkan warna saja.
 - Layout harus bekerja pada ukuran layar Android umum.
+- Hormati `prefers-reduced-motion` bila menambah animasi.
 
 ## 10. Offline UI
 
@@ -392,6 +423,7 @@ Tampilkan status penyimpanan lokal secara jelas bila relevan.
 Tidak perlu menampilkan indikator internet sebagai syarat penggunaan.
 
 Ketika operasi database berlangsung:
+
 - Tampilkan loading.
 - Hindari submit berulang.
 - Tampilkan error jika gagal.
@@ -408,7 +440,7 @@ Sebelum halaman dinyatakan selesai:
 - Apakah error state tersedia?
 - Apakah loading state tersedia?
 - Apakah form mudah digunakan?
-- Apakah warna konsisten?
+- Apakah warna konsisten dengan palet aktif?
 - Apakah data sensitif terlindungi?
 - Apakah halaman tetap terlihat baik dengan data panjang?
 - Apakah halaman tetap terlihat baik tanpa data?

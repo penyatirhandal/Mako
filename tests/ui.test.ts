@@ -4,8 +4,8 @@ import { appHref, linkButton } from '@/components/ui/ui';
 describe('appHref', () => {
   it('mengubah path internal menjadi route hash', () => {
     expect(appHref('/stores/new')).toBe('#/stores/new');
-    expect(appHref('/finance/fees/new?storeId=abc')).toBe(
-      '#/finance/fees/new?storeId=abc',
+    expect(appHref('/finance/expenses/new?storeId=abc')).toBe(
+      '#/finance/expenses/new?storeId=abc',
     );
     expect(appHref('stores/new')).toBe('#/stores/new');
   });
@@ -16,7 +16,7 @@ describe('appHref', () => {
 
   it('membiarkan URL eksternal dan protokol khusus', () => {
     expect(appHref('https://example.com/toko')).toBe('https://example.com/toko');
-    expect(appHref('mailto:admin@manka.id')).toBe('mailto:admin@manka.id');
+    expect(appHref('mailto:admin@mabu.id')).toBe('mailto:admin@mabu.id');
     expect(appHref('tel:+628123456789')).toBe('tel:+628123456789');
   });
 });

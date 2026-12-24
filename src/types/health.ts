@@ -1,7 +1,6 @@
 export type DataHealthSeverity = 'critical' | 'warning' | 'info';
 
 export type DataHealthCheckCode =
-  | 'completed_orders_without_fees'
   | 'products_without_hpp'
   | 'stale_pending_settlements'
   | 'backup_overdue';
@@ -30,13 +29,6 @@ export interface DataHealthReport {
   criticalChecks: number;
   warningChecks: number;
   checks: DataHealthCheck[];
-}
-
-export interface CompletedOrderWithoutFee {
-  id: string;
-  marketplaceOrderId: string;
-  orderDate: string;
-  storeName: string;
 }
 
 export interface PendingSettlementSummary {

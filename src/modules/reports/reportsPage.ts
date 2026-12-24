@@ -39,8 +39,6 @@ function hasReportActivity(report: ReportData): boolean {
   const summary = report.summary;
   return (
     summary.orderCount > 0 ||
-    summary.marketplaceFees !== 0 ||
-    summary.advertisingSpend !== 0 ||
     summary.operationalExpenses !== 0 ||
     summary.refunds !== 0
   );
@@ -99,8 +97,6 @@ export const reportsPage: PageRenderer = async (context) => {
       (day) =>
         day.orderCount > 0 ||
         day.refunds !== 0 ||
-        day.marketplaceFees !== 0 ||
-        day.advertisingSpend !== 0 ||
         day.operationalExpenses !== 0,
     );
     const rows = (dailyWithActivity.length > 0 ? dailyWithActivity : report.daily).map((day) => [
@@ -110,8 +106,6 @@ export const reportsPage: PageRenderer = async (context) => {
       formatRupiah(day.refunds),
       formatRupiah(day.netSales),
       formatRupiah(day.cogs),
-      formatRupiah(day.marketplaceFees),
-      formatRupiah(day.advertisingSpend),
       formatRupiah(day.operationalExpenses),
       `<span class="${day.operatingProfit >= 0 ? 'value-positive' : 'value-negative'}">${formatRupiah(day.operatingProfit)}</span>`,
       day.marginPercent === null ? 'N/A' : formatPercent(day.marginPercent),
@@ -169,7 +163,7 @@ export const reportsPage: PageRenderer = async (context) => {
                 value: formatRupiah(report.summary.operatingProfit),
                 iconName: report.summary.operatingProfit >= 0 ? 'trending-up' : 'trending-down',
                 tone: report.summary.operatingProfit >= 0 ? 'positive' : 'negative',
-                hint: 'Setelah fee, iklan, dan operasional',
+                hint: 'Setelah HPP dan biaya operasional',
               })}
               ${kpiCard({
                 label: 'Margin operasional',
@@ -181,12 +175,6 @@ export const reportsPage: PageRenderer = async (context) => {
                     : 'Laba operasional ÷ penjualan bersih',
               })}
             </div>
-
-            ${
-              report.summary.hasEstimatedFees
-                ? `<p class="inline-note note-warning">${icon('triangle-alert')} Sebagian biaya marketplace masih estimasi; angka aktual dan estimasi dipisahkan pada rincian.</p>`
-                : ''
-            }
 
             <div class="finance-grid">
               ${card({
@@ -202,7 +190,6 @@ export const reportsPage: PageRenderer = async (context) => {
                     <li><strong>Omzet</strong> dihitung dari harga item setelah diskon penjual, bukan diskon marketplace.</li>
                     <li><strong>Refund selesai</strong> mengurangi penjualan satu kali; pesanan batal/retur/refund tidak dihitung sebagai penjualan.</li>
                     <li><strong>HPP</strong> memakai snapshot saat pesanan dibuat, sehingga perubahan HPP produk tidak mengubah masa lalu.</li>
-                    <li><strong>Biaya marketplace estimasi</strong> tidak dianggap biaya aktual pada laba.</li>
                     <li><strong>Settlement</strong> adalah arus kas dan tidak menambah omzet atau laba.</li>
                   </ul>
                   <p class="inline-note">${icon('info')} ${escapeHtml(financeNote(report.storeId))}</p>
@@ -221,7 +208,7 @@ export const reportsPage: PageRenderer = async (context) => {
               subtitle: `${formatNumber(report.daily.length)} hari dalam periode · ${formatNumber(dailyWithActivity.length)} hari memiliki aktivitas`,
               padded: false,
               body: dataTable(
-                ['Tanggal', 'Pesanan', 'Omzet', 'Refund', 'Bersih', 'HPP', 'Fee MP', 'Iklan', 'Operasional', 'Laba', 'Margin'],
+                ['Tanggal', 'Pesanan', 'Omzet', 'Refund', 'Bersih', 'HPP', 'Operasional', 'Laba', 'Margin'],
                 rows,
               ),
             })}
@@ -254,7 +241,7 @@ export const reportsPage: PageRenderer = async (context) => {
                 iconName: 'chart-column',
                 title: 'Tidak ada aktivitas pada periode ini',
                 description:
-                  'Tidak ada pesanan, biaya, refund, atau iklan pada filter yang dipilih. Ubah periode/toko atau catat transaksi baru.',
+                  'Tidak ada pesanan, biaya, atau refund pada filter yang dipilih. Ubah periode/toko atau catat transaksi baru.',
                 action: `${linkButton('/orders/new', 'Tambah pesanan', 'btn btn-primary', 'plus')}
                   ${linkButton('/finance/expenses/new', 'Catat biaya', 'btn btn-secondary', 'plus')}`,
               }),

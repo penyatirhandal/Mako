@@ -91,29 +91,6 @@ const dataset: ProductProfitDataset = {
       ],
     },
   ],
-  fees: [
-    {
-      storeId: 'store-a',
-      orderId: 'order-1',
-      feeDate: '2026-03-02',
-      amount: 4_000,
-      source: 'actual',
-    },
-    {
-      storeId: 'store-a',
-      orderId: 'order-1',
-      feeDate: '2026-03-02',
-      amount: 2_000,
-      source: 'estimated',
-    },
-    {
-      storeId: 'store-a',
-      orderId: null,
-      feeDate: '2026-03-02',
-      amount: 9_000,
-      source: 'actual',
-    },
-  ],
   refunds: [
     {
       storeId: 'store-a',
@@ -143,7 +120,7 @@ const dataset: ProductProfitDataset = {
 };
 
 describe('calculateProductProfit', () => {
-  it('allocates order-level discount, refund, and fees proportionally', () => {
+  it('allocates order-level discount and refund proportionally', () => {
     const report = calculateProductProfit(dataset, { storeId: 'store-a' });
     const kaos = report.rows.find((row) => row.sku === 'KAOS-01');
     const topi = report.rows.find((row) => row.sku === 'TOPI-01');
@@ -153,25 +130,22 @@ describe('calculateProductProfit', () => {
     expect(kaos?.refunds).toBe(17_778);
     expect(kaos?.netSales).toBe(173_333);
     expect(kaos?.cogs).toBe(120_000);
-    expect(kaos?.marketplaceFees).toBe(5_334);
-    expect(kaos?.netProfit).toBe(47_999);
+    expect(kaos?.netProfit).toBe(53_333);
 
     expect(topi?.sellerDiscount).toBe(1_111);
     expect(topi?.refunds).toBe(2_222);
-    expect(topi?.netProfit).toBe(21_001);
+    expect(topi?.netProfit).toBe(21_667);
 
     expect(kaos!.sellerDiscount + topi!.sellerDiscount).toBe(10_000);
     expect(kaos!.refunds + topi!.refunds).toBe(20_000);
-    expect(kaos!.marketplaceFees + topi!.marketplaceFees).toBe(6_000);
   });
 
-  it('excludes non-revenue orders, pending refunds, and fees without an order', () => {
+  it('excludes non-revenue orders and pending refunds', () => {
     const report = calculateProductProfit(dataset, { storeId: 'store-a' });
 
     expect(report.rows.map((row) => row.sku)).toEqual(['KAOS-01', 'TOPI-01', 'SYAL-01']);
     expect(report.rows.some((row) => row.sku === 'JAKET-01')).toBe(false);
     expect(report.totals.refunds).toBe(20_000);
-    expect(report.totals.marketplaceFees).toBe(6_000);
     expect(report.totals.orderCount).toBe(2);
     expect(report.totals.unitsSold).toBe(4);
   });
@@ -192,12 +166,12 @@ describe('calculateProductProfit', () => {
     expect(report.totals.netProfit).toBe(sum);
     expect(report.totals.netSales).toBe(205_000);
     expect(report.totals.cogs).toBe(135_000);
-    expect(report.totals.netProfit).toBe(64_000);
+    expect(report.totals.netProfit).toBe(70_000);
   });
 });
 
 describe('product profit report from the database', () => {
-  it('reads item snapshots, category, and order-level fees', async () => {
+  it('reads item snapshots and category from active orders', async () => {
     const { services } = await createTestContext();
     const store = await services.storeService.create({ name: 'Toko', platform: 'shopee' });
     const product = await services.productService.create({
@@ -208,7 +182,7 @@ describe('product profit report from the database', () => {
       cost: 60_000,
       status: 'active',
     });
-    const order = await services.orderService.create({
+    await services.orderService.create({
       storeId: store.id,
       marketplaceOrderId: 'MP-1',
       orderDate: '2026-03-02',
@@ -225,14 +199,6 @@ describe('product profit report from the database', () => {
           unitPrice: 100_000,
         },
       ],
-    });
-    await services.feeService.create({
-      storeId: store.id,
-      orderId: order.id,
-      feeType: 'admin',
-      amount: 4_000,
-      feeDate: '2026-03-02',
-      source: 'actual',
     });
 
     const report = await services.reportService.getReport(
@@ -251,11 +217,10 @@ describe('product profit report from the database', () => {
       sellerDiscount: 5_000,
       netSales: 195_000,
       cogs: 120_000,
-      marketplaceFees: 4_000,
-      netProfit: 71_000,
+      netProfit: 75_000,
       hasMissingHpp: false,
     });
     expect(report.summary.netSales).toBe(195_000);
-    expect(report.products.totals.netProfit).toBe(71_000);
+    expect(report.products.totals.netProfit).toBe(75_000);
   });
 });

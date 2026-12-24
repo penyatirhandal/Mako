@@ -177,12 +177,10 @@ export class StoreRepository {
     const rows = await this.db.query(
       `SELECT
         (SELECT COUNT(*) FROM orders WHERE store_id = ?) +
-        (SELECT COUNT(*) FROM marketplace_fees WHERE store_id = ?) +
         (SELECT COUNT(*) FROM refunds WHERE store_id = ?) +
         (SELECT COUNT(*) FROM settlements WHERE store_id = ?) +
-        (SELECT COUNT(*) FROM operational_expenses WHERE store_id = ?) +
-        (SELECT COUNT(*) FROM advertising_campaigns WHERE store_id = ?) AS total;`,
-      [storeId, storeId, storeId, storeId, storeId, storeId],
+        (SELECT COUNT(*) FROM operational_expenses WHERE store_id = ?) AS total;`,
+      [storeId, storeId, storeId, storeId],
     );
     return Number(rows[0]?.total ?? 0);
   }

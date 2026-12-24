@@ -1,6 +1,5 @@
 import type { FinancialSummary } from '@/types/finance';
 import { formatPercent, formatRupiah } from '@/core/utils/money';
-import { icon } from '@/components/ui/icons';
 import { escapeHtml } from '@/components/ui/dom';
 
 function row(label: string, value: string, options: { strong?: boolean; negative?: boolean; hint?: string; tone?: 'positive' | 'negative' } = {}): string {
@@ -17,7 +16,7 @@ function row(label: string, value: string, options: { strong?: boolean; negative
 
 export function financeBreakdown(summary: FinancialSummary, storeId: string | null): string {
   const sharedNote =
-    storeId === null && (summary.sharedAdvertisingSpend > 0 || summary.sharedOperationalExpenses > 0)
+    storeId === null && summary.sharedOperationalExpenses > 0
       ? 'Termasuk biaya bersama'
       : storeId !== null
         ? 'Biaya bersama tidak dialokasikan ke toko'
@@ -30,18 +29,10 @@ export function financeBreakdown(summary: FinancialSummary, storeId: string | nu
       ${row('Penjualan bersih', formatRupiah(summary.netSales), { strong: true })}
       ${row('HPP terjual', formatRupiah(-summary.cogs), { negative: true })}
       ${row('Laba kotor', formatRupiah(summary.grossProfit), { strong: true, tone: summary.grossProfit >= 0 ? 'positive' : 'negative' })}
-      ${row('Biaya marketplace aktual', formatRupiah(-summary.marketplaceFeesActual), { negative: true })}
-      ${summary.marketplaceFeesEstimated > 0 ? row('Biaya marketplace estimasi', formatRupiah(-summary.marketplaceFeesEstimated), { negative: true, hint: 'Estimasi, bukan biaya aktual' }) : ''}
-      ${row('Biaya iklan', formatRupiah(-summary.advertisingSpend), { negative: true, hint: sharedNote })}
       ${row('Biaya operasional', formatRupiah(-summary.operationalExpenses), { negative: true, hint: sharedNote })}
       ${row('Laba operasional', formatRupiah(summary.operatingProfit), { strong: true, tone: summary.operatingProfit >= 0 ? 'positive' : 'negative' })}
       ${row('Margin operasional', summary.marginPercent === null ? 'N/A' : formatPercent(summary.marginPercent))}
     </dl>
-    ${
-      summary.hasEstimatedFees
-        ? `<p class="inline-note note-warning">${icon('triangle-alert')} Sebagian biaya marketplace masih berupa estimasi dan diberi label.</p>`
-        : ''
-    }
   `;
 }
 

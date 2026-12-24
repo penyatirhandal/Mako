@@ -92,15 +92,28 @@ describe('backup table versioning', () => {
     ).toThrow(/lebih baru/);
   });
 
-  it('rejects unknown columns instead of inserting them', () => {
-    expect(() =>
-      parseBackupPayload(
-        payloadAt(1, {
-          ...v1Tables,
-          orders: [{ id: 'order-1', status: 'completed', injected: 'x' }],
-        }),
-        { tables: definitions, latestSchemaVersion: 2 },
-      ),
-    ).toThrow(/tidak dikenal/);
+  it('ignores unknown columns instead of inserting them', () => {
+    const parsed = parseBackupPayload(
+      payloadAt(1, {
+        ...v1Tables,
+        orders: [{ id: 'order-1', status: 'completed', injected: 'x' }],
+      }),
+      { tables: definitions, latestSchemaVersion: 2 },
+    );
+    expect(parsed.tables.orders).toEqual([{ id: 'order-1', status: 'completed' }]);
+    expect(parsed.tables.orders?.[0]).not.toHaveProperty('injected');
+  });
+
+  it('ignores removed and unknown tables instead of rejecting them', () => {
+    const parsed = parseBackupPayload(
+      payloadAt(1, {
+        ...v1Tables,
+        materials: [{ id: 'material-1', name: 'Kain' }],
+        marketplace_fees: [{ id: 'fee-1', amount: 5_000 }],
+        future_table: [{ id: 'future-1' }],
+      }),
+      { tables: definitions, latestSchemaVersion: 2 },
+    );
+    expect(Object.keys(parsed.tables).sort()).toEqual(['orders', 'stores']);
   });
 });

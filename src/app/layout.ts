@@ -4,12 +4,12 @@ import { escapeHtml } from '@/components/ui/dom';
 import { icon, refreshIcons } from '@/components/ui/icons';
 import { showToast } from '@/components/ui/toast';
 import {
-  THEME_EVENT,
-  cycleTheme,
-  getStoredTheme,
-  isThemeId,
-  themeMeta,
-  type ThemeId,
+  PALETTE_EVENT,
+  cyclePalette,
+  getStoredPalette,
+  isPaletteId,
+  paletteMeta,
+  type PaletteId,
 } from '@/core/theme';
 import { FINANCE_NAV, MAIN_NAV, MOBILE_NAV, type NavItem } from './navigation';
 
@@ -38,7 +38,7 @@ function isLinkActive(href: string, path: string, kind: 'main' | 'finance' | 'mo
   if (kind === 'mobile') {
     if (href === '/dashboard') return path === '/dashboard';
     if (href === '/more') {
-      return ['/more', '/stores', '/reports', '/production', '/materials', '/settings'].some(
+      return ['/more', '/stores', '/reports', '/imports', '/health', '/settings'].some(
         (prefix) => path === prefix || path.startsWith(`${prefix}/`),
       );
     }
@@ -54,7 +54,7 @@ export function createLayout(
   onNavigate: (path: string) => void,
 ): LayoutHandle {
   const sidebarMainTop = MAIN_NAV.filter((item) =>
-    ['/dashboard', '/stores', '/orders', '/production', '/products', '/materials'].includes(
+    ['/dashboard', '/stores', '/orders', '/products'].includes(
       item.href,
     ),
   );
@@ -68,11 +68,11 @@ export function createLayout(
     <a class="skip-link" href="#page-content">Lewati ke konten</a>
     <div class="app-shell">
       <aside class="sidebar">
-        <a class="brand" href="#/dashboard" aria-label="Manka — kembali ke dashboard">
-          <span class="brand-mark" aria-hidden="true">M</span>
+        <a class="brand" href="#/dashboard" aria-label="Mabu - management business — kembali ke dashboard">
+          <span class="brand-mark" aria-hidden="true"><img src="/mabu-mark.png" alt="" /></span>
           <span class="brand-copy">
-            <strong>Manka</strong>
-            <small>Konveksi Manager</small>
+            <strong>Mabu</strong>
+            <small>management business</small>
           </span>
         </a>
         <nav class="sidebar-nav" aria-label="Navigasi utama">
@@ -101,7 +101,7 @@ export function createLayout(
       <div class="app-main">
         <header class="topbar">
           <div class="topbar-left">
-            <a class="topbar-brand" href="#/dashboard" aria-label="Manka">M</a>
+            <a class="topbar-brand" href="#/dashboard" aria-label="Mabu - management business"><img src="/mabu-mark.png" alt="" /></a>
             <div class="topbar-context">
               <span data-page-label>Dashboard</span>
               <small>${escapeHtml(todayLabel)}</small>
@@ -114,9 +114,9 @@ export function createLayout(
             <button type="submit" class="btn btn-secondary btn-sm">Cari</button>
           </form>
           <div class="topbar-right">
-            <button type="button" class="btn btn-secondary btn-sm theme-cycle" data-theme-cycle title="Ganti tema tampilan" aria-label="Ganti tema tampilan">
+            <button type="button" class="btn btn-secondary btn-sm theme-cycle" data-palette-cycle title="Ganti warna palet" aria-label="Ganti warna palet">
               ${icon('palette')}
-              <span data-theme-label>${escapeHtml(themeMeta(getStoredTheme()).label)}</span>
+              <span data-palette-label>${escapeHtml(paletteMeta(getStoredPalette()).label)}</span>
             </button>
             <span class="local-badge" title="Aplikasi berjalan tanpa server. Semua data tersimpan lokal.">
               <span class="status-dot" aria-hidden="true"></span>
@@ -150,24 +150,25 @@ export function createLayout(
     onNavigate(`/orders?search=${encodeURIComponent(term)}`);
   });
 
-  const themeButton = mount.querySelector<HTMLButtonElement>('[data-theme-cycle]');
-  const themeLabel = themeButton?.querySelector<HTMLElement>('[data-theme-label]');
-  const syncThemeButton = (theme: ThemeId): void => {
-    const label = themeMeta(theme).label;
-    if (themeLabel) themeLabel.textContent = label;
-    themeButton?.setAttribute('title', `Ganti tema tampilan. Tema aktif: ${label}.`);
-    themeButton?.setAttribute('aria-label', `Ganti tema tampilan. Tema aktif: ${label}.`);
+  const paletteButton = mount.querySelector<HTMLButtonElement>('[data-palette-cycle]');
+  const paletteLabel = paletteButton?.querySelector<HTMLElement>('[data-palette-label]');
+  const syncPaletteButton = (palette: PaletteId): void => {
+    const label = paletteMeta(palette).label;
+    if (paletteLabel) paletteLabel.textContent = label;
+    paletteButton?.setAttribute('title', `Ganti warna palet. Palet aktif: ${label}.`);
+    paletteButton?.setAttribute('aria-label', `Ganti warna palet. Palet aktif: ${label}.`);
   };
-  syncThemeButton(getStoredTheme());
-  themeButton?.addEventListener('click', () => {
-    const next = cycleTheme();
-    syncThemeButton(next);
-    showToast(`Tema ${themeMeta(next).label} diterapkan.`, 'success');
+  syncPaletteButton(getStoredPalette());
+  paletteButton?.addEventListener('click', () => {
+    const next = cyclePalette();
+    syncPaletteButton(next);
+    showToast(`Warna palet ${paletteMeta(next).label} diterapkan.`, 'success');
   });
-  window.addEventListener(THEME_EVENT, (event) => {
-    const detail = (event as CustomEvent<ThemeId>).detail;
-    syncThemeButton(isThemeId(detail) ? detail : getStoredTheme());
-  });
+  const onPaletteChange = (event: Event): void => {
+    const detail = (event as CustomEvent<PaletteId>).detail;
+    syncPaletteButton(isPaletteId(detail) ? detail : getStoredPalette());
+  };
+  window.addEventListener(PALETTE_EVENT, onPaletteChange);
 
   const links = Array.from(mount.querySelectorAll<HTMLAnchorElement>('[data-nav-kind][data-nav-href]'));
 

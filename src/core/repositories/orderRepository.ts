@@ -1,8 +1,5 @@
 import type { Database, SqlExecutor, SqlRow } from '@/core/database/types';
 import type {
-  FeeSource,
-  FeeType,
-  MarketplaceFee,
   Order,
   OrderDetail,
   OrderFilters,
@@ -18,7 +15,6 @@ import { nowIso } from '@/core/utils/date';
 import { calculateOrderMath, isRevenueOrderStatus } from '@/core/calculations/orderMath';
 import { getNullableNumber, getNullableString, getNumber, getString } from './rowUtils';
 import type { FinanceOrder } from '@/types/finance';
-import type { CompletedOrderWithoutFee } from '@/types/health';
 
 function toStatus(value: string): OrderStatus {
   const statuses: OrderStatus[] = [
@@ -65,21 +61,6 @@ function mapItem(row: SqlRow): OrderItem {
   };
 }
 
-function mapFee(row: SqlRow): MarketplaceFee {
-  return {
-    id: getString(row, 'id'),
-    storeId: getString(row, 'store_id'),
-    orderId: getNullableString(row, 'order_id'),
-    feeType: getString(row, 'fee_type') as FeeType,
-    amount: getNumber(row, 'amount'),
-    feeDate: getString(row, 'fee_date'),
-    source: getString(row, 'source') as FeeSource,
-    notes: getNullableString(row, 'notes'),
-    createdAt: getString(row, 'created_at'),
-    updatedAt: getString(row, 'updated_at'),
-  };
-}
-
 function mapRefund(row: SqlRow): Refund {
   return {
     id: getString(row, 'id'),
@@ -103,7 +84,6 @@ const LIST_SELECT = `
     COALESCE((SELECT SUM(oi.quantity * oi.unit_price) FROM order_items oi WHERE oi.order_id = o.id), 0) AS gross_sales,
     COALESCE((SELECT COUNT(*) FROM order_items oi WHERE oi.order_id = o.id), 0) AS item_count,
     COALESCE((SELECT SUM(oi.quantity) FROM order_items oi WHERE oi.order_id = o.id), 0) AS unit_count,
-    COALESCE((SELECT SUM(f.amount) FROM marketplace_fees f WHERE f.order_id = o.id), 0) AS marketplace_fees,
     COALESCE((SELECT SUM(r.amount) FROM refunds r WHERE r.order_id = o.id AND r.status = 'completed'), 0) AS refund_total
   FROM orders o
   JOIN stores s ON s.id = o.store_id
@@ -119,7 +99,6 @@ function mapListItem(row: SqlRow): OrderListItem {
     grossSales,
     itemCount: getNumber(row, 'item_count'),
     unitCount: getNumber(row, 'unit_count'),
-    marketplaceFees: getNumber(row, 'marketplace_fees'),
     refundTotal,
     netSales: isRevenueOrderStatus(order.status)
       ? grossSales - order.sellerDiscount - refundTotal
@@ -228,37 +207,28 @@ export class OrderRepository {
       'SELECT * FROM order_items WHERE order_id = ? ORDER BY created_at ASC;',
       [id],
     );
-    const feeRows = await this.db.query(
-      'SELECT * FROM marketplace_fees WHERE order_id = ? ORDER BY fee_date ASC, created_at ASC;',
-      [id],
-    );
     const refundRows = await this.db.query(
       'SELECT * FROM refunds WHERE order_id = ? ORDER BY refund_date DESC;',
       [id],
     );
     const items = itemRows.map(mapItem);
-    const fees = feeRows.map(mapFee);
     const refunds = refundRows.map(mapRefund);
     const completedRefunds = refunds
       .filter((refund) => refund.status === 'completed')
       .reduce((total, refund) => total + refund.amount, 0);
-    const feeTotal = fees.reduce((total, fee) => total + fee.amount, 0);
     const math = calculateOrderMath({
       status: order.status,
       sellerDiscount: order.sellerDiscount,
       items,
       completedRefundTotal: completedRefunds,
-      marketplaceFees: feeTotal,
     });
     return {
       ...order,
       storeName,
       items,
-      fees,
       refunds,
       grossSales: math.grossSales,
       cogs: math.cogs,
-      marketplaceFees: math.marketplaceFees,
       refundTotal: math.refunds,
       netSales: math.netSales,
       estimatedProfit: math.estimatedProfit,
@@ -290,33 +260,6 @@ export class OrderRepository {
       }
     }
     return existing;
-  }
-
-  /** Info pesanan marketplace → internal untuk menghubungkan biaya import. */
-  async findImportOrderInfo(
-    storeId: string,
-    ids: string[],
-  ): Promise<Map<string, { id: string; orderDate: string }>> {
-    const result = new Map<string, { id: string; orderDate: string }>();
-    const unique = [...new Set(ids)];
-    const chunkSize = 400;
-    for (let offset = 0; offset < unique.length; offset += chunkSize) {
-      const chunk = unique.slice(offset, offset + chunkSize);
-      if (chunk.length === 0) continue;
-      const placeholders = chunk.map(() => '?').join(', ');
-      const rows = await this.db.query(
-        `SELECT id, marketplace_order_id, order_date FROM orders
-         WHERE store_id = ? AND marketplace_order_id IN (${placeholders});`,
-        [storeId, ...chunk],
-      );
-      for (const row of rows) {
-        result.set(getString(row, 'marketplace_order_id'), {
-          id: getString(row, 'id'),
-          orderDate: getString(row, 'order_date'),
-        });
-      }
-    }
-    return result;
   }
 
   async insertOrder(data: OrderCreateData, items: OrderItemCreateData[], tx: SqlExecutor): Promise<string> {
@@ -420,25 +363,6 @@ export class OrderRepository {
       storeId,
     ]);
     return Number(rows[0]?.total ?? 0);
-  }
-
-  async findCompletedWithoutFees(): Promise<CompletedOrderWithoutFee[]> {
-    const rows = await this.db.query(
-      `SELECT o.id, o.marketplace_order_id, o.order_date, s.name AS store_name
-       FROM orders o
-       JOIN stores s ON s.id = o.store_id
-       WHERE o.status = 'completed'
-         AND NOT EXISTS (
-           SELECT 1 FROM marketplace_fees f WHERE f.order_id = o.id
-         )
-       ORDER BY o.order_date ASC, o.created_at ASC;`,
-    );
-    return rows.map((row) => ({
-      id: getString(row, 'id'),
-      marketplaceOrderId: getString(row, 'marketplace_order_id'),
-      orderDate: getString(row, 'order_date'),
-      storeName: getString(row, 'store_name'),
-    }));
   }
 
   async findForFinance(from: string, to: string): Promise<FinanceOrder[]> {

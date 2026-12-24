@@ -1,12 +1,12 @@
 {
-  "name": "manka",
+  "name": "mabu",
   "version": "1.0.1",
   "private": true,
-  "productName": "Manka",
-  "desktopName": "manka.desktop",
-  "description": "Manka - Konveksi Business Manager (offline-first Android, browser, dan Linux)",
-  "homepage": "https://github.com/isacapocalype/Manka",
-  "author": "Manka",
+  "productName": "Mabu - management business",
+  "desktopName": "mabu.desktop",
+  "description": "Mabu - management business (offline-first Android, browser, dan Linux)",
+  "homepage": "https://github.com/isacapocalype/Mabu",
+  "author": "Mabu",
   "license": "UNLICENSED",
   "type": "module",
   "main": "electron/main.cjs",
@@ -56,8 +56,8 @@
   },
   "build": {
     "appId": "id.manka.konveksi",
-    "productName": "Manka",
-    "copyright": "Manka",
+    "productName": "Mabu - management business",
+    "copyright": "Mabu",
     "asar": true,
     "npmRebuild": false,
     "toolsets": {
@@ -88,18 +88,18 @@
           ]
         }
       ],
-      "executableName": "manka",
+      "executableName": "mabu",
       "category": "Office",
       "icon": "build/icon.png",
       "syncDesktopName": true,
-      "artifactName": "Manka-${version}-${arch}.${ext}",
-      "synopsis": "Manajemen bisnis konveksi offline-first",
-      "description": "Manka menyimpan data toko, pesanan, produk, dan keuangan secara lokal tanpa server.",
-      "maintainer": "Manka"
+      "artifactName": "Mabu-${version}-${arch}.${ext}",
+      "synopsis": "Manajemen bisnis offline-first",
+      "description": "Mabu - management business menyimpan data toko, pesanan, produk, dan keuangan secara lokal tanpa server.",
+      "maintainer": "Mabu"
     },
     "deb": {
       "recommends": [],
-      "artifactName": "manka_${version}_${arch}.${ext}"
+      "artifactName": "mabu_${version}_${arch}.${ext}"
     }
   }
 }

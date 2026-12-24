@@ -23,7 +23,6 @@ export interface OrderMathInput {
   sellerDiscount: Money;
   items: readonly { quantity: number; unitPrice: Money; hppSnapshot: Money }[];
   completedRefundTotal: Money;
-  marketplaceFees: Money;
 }
 
 export interface OrderMathResult {
@@ -32,7 +31,6 @@ export interface OrderMathResult {
   refunds: Money;
   netSales: Money;
   cogs: Money;
-  marketplaceFees: Money;
   estimatedProfit: Money;
   unitsSold: number;
 }
@@ -52,8 +50,7 @@ export function calculateOrderMath(input: OrderMathInput): OrderMathResult {
       refunds: 0,
       netSales: 0,
       cogs: 0,
-      marketplaceFees: input.marketplaceFees,
-      estimatedProfit: -input.marketplaceFees,
+      estimatedProfit: 0,
       unitsSold: 0,
     };
   }
@@ -65,8 +62,7 @@ export function calculateOrderMath(input: OrderMathInput): OrderMathResult {
     refunds: input.completedRefundTotal,
     netSales,
     cogs,
-    marketplaceFees: input.marketplaceFees,
-    estimatedProfit: netSales - cogs - input.marketplaceFees,
+    estimatedProfit: netSales - cogs,
     unitsSold,
   };
 }

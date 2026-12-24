@@ -59,7 +59,7 @@ describe('backup envelope', () => {
       'kata-sandi-kuat',
       '2026-01-01T00:00:00.000Z',
     );
-    expect(envelope.format).toBe('manka-backup');
+    expect(envelope.format).toBe('mabu-backup');
     expect(envelope.payload).not.toContain('dunia');
     await expect(openBackupEnvelope(envelope, 'kata-sandi-kuat')).resolves.toBe(
       JSON.stringify({ hello: 'dunia' }),
@@ -80,6 +80,18 @@ describe('backup envelope', () => {
     const weak = { ...envelope, kdf: { ...envelope.kdf, iterations: 1_000 } };
     await expect(openBackupEnvelope(weak, 'kata-sandi-kuat')).rejects.toThrow(
       /Parameter keamanan/,
+    );
+  });
+
+  it('accepts legacy Manka backup envelopes', async () => {
+    const envelope = await createBackupEnvelope(
+      JSON.stringify({ hello: 'lama' }),
+      'kata-sandi-kuat',
+      '2026-01-01T00:00:00.000Z',
+    );
+    const legacy = { ...envelope, format: 'manka-backup' as const };
+    await expect(openBackupEnvelope(legacy, 'kata-sandi-kuat')).resolves.toBe(
+      JSON.stringify({ hello: 'lama' }),
     );
   });
 });

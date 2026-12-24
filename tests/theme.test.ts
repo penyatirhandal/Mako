@@ -1,16 +1,17 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
-  DEFAULT_THEME,
-  THEMES,
-  THEME_EVENT,
-  THEME_STORAGE_KEY,
-  applyTheme,
-  cycleTheme,
-  getStoredTheme,
+  DEFAULT_PALETTE,
+  PALETTES,
+  PALETTE_EVENT,
+  PALETTE_STORAGE_KEY,
+  THEME_ID,
+  applyPalette,
+  cyclePalette,
+  getStoredPalette,
   initTheme,
-  isThemeId,
-  nextTheme,
-  themeMeta,
+  isPaletteId,
+  nextPalette,
+  paletteMeta,
 } from '@/core/theme';
 
 function createStorage(initial: Record<string, string> = {}): Storage {
@@ -36,7 +37,7 @@ function stubBrowser(initial: Record<string, string> = {}) {
   const meta = { setAttribute: vi.fn() };
   const win = Object.assign(new EventTarget(), { localStorage: storage });
   const doc = {
-    documentElement: { dataset: {} as Record<string, string> },
+    documentElement: { dataset: {} as Record<string, string>, style: { setProperty: vi.fn() } },
     querySelector: vi.fn(() => meta),
   };
   vi.stubGlobal('window', win);
@@ -48,83 +49,97 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe('theme metadata', () => {
-  it('menyediakan tiga tema dengan id unik', () => {
-    expect(THEMES.map((theme) => theme.id)).toEqual([
-      'brutalism',
-      'minimalism',
-      'glassmorphism',
+describe('palette metadata', () => {
+  it('menyediakan lima warna palet dengan id unik untuk Glassmorphism', () => {
+    expect(THEME_ID).toBe('glassmorphism');
+    expect(PALETTES.map((palette) => palette.id)).toEqual([
+      'indigo',
+      'emerald',
+      'rose',
+      'amber',
+      'ocean',
     ]);
-    expect(new Set(THEMES.map((theme) => theme.id)).size).toBe(THEMES.length);
+    expect(new Set(PALETTES.map((palette) => palette.id)).size).toBe(PALETTES.length);
   });
 
-  it('memvalidasi id tema', () => {
-    expect(isThemeId(DEFAULT_THEME)).toBe(true);
-    expect(isThemeId('minimalism')).toBe(true);
-    expect(isThemeId('unknown')).toBe(false);
-    expect(isThemeId(null)).toBe(false);
+  it('memvalidasi id palet', () => {
+    expect(isPaletteId(DEFAULT_PALETTE)).toBe(true);
+    expect(isPaletteId('emerald')).toBe(true);
+    expect(isPaletteId('brutalism')).toBe(false);
+    expect(isPaletteId('unknown')).toBe(false);
+    expect(isPaletteId(null)).toBe(false);
   });
 
   it('mengembalikan metadata sesuai id atau fallback ke default', () => {
-    expect(themeMeta('glassmorphism').label).toBe('Glassmorphism');
-    expect(themeMeta('unknown' as never).id).toBe(DEFAULT_THEME);
+    expect(paletteMeta('indigo').label).toBe('Indigo');
+    expect(paletteMeta('unknown' as never).id).toBe(DEFAULT_PALETTE);
   });
 
-  it('memutar tema secara berurutan lalu kembali ke awal', () => {
-    expect(nextTheme('brutalism')).toBe('minimalism');
-    expect(nextTheme('minimalism')).toBe('glassmorphism');
-    expect(nextTheme('glassmorphism')).toBe('brutalism');
+  it('memutar warna palet secara berurutan lalu kembali ke awal', () => {
+    expect(nextPalette('indigo')).toBe('emerald');
+    expect(nextPalette('emerald')).toBe('rose');
+    expect(nextPalette('rose')).toBe('amber');
+    expect(nextPalette('amber')).toBe('ocean');
+    expect(nextPalette('ocean')).toBe('indigo');
   });
 });
 
-describe('theme persistence', () => {
-  it('memakai tema default saat preferensi belum ada atau tidak valid', () => {
-    stubBrowser({ [THEME_STORAGE_KEY]: 'tidak-ada' });
-    expect(getStoredTheme()).toBe(DEFAULT_THEME);
+describe('palette persistence', () => {
+  it('memakai palet default saat preferensi belum ada atau tidak valid', () => {
+    stubBrowser({ [PALETTE_STORAGE_KEY]: 'tidak-ada' });
+    expect(getStoredPalette()).toBe(DEFAULT_PALETTE);
   });
 
-  it('menerapkan tema ke dokumen, meta theme-color, dan localStorage', () => {
+  it('menerapkan palet, selalu memakai Glassmorphism, dan menyimpan preferensi', () => {
     const { storage, meta, win, doc } = stubBrowser();
     const events: string[] = [];
-    win.addEventListener(THEME_EVENT, (event) => {
+    win.addEventListener(PALETTE_EVENT, (event) => {
       events.push((event as CustomEvent<string>).detail);
     });
 
-    applyTheme('minimalism');
+    applyPalette('emerald');
 
-    expect(doc.documentElement.dataset.theme).toBe('minimalism');
-    expect(meta.setAttribute).toHaveBeenCalledWith('content', '#F7F8FA');
-    expect(storage.getItem(THEME_STORAGE_KEY)).toBe('minimalism');
-    expect(events).toEqual(['minimalism']);
+    expect(doc.documentElement.dataset.theme).toBe('glassmorphism');
+    expect(doc.documentElement.dataset.palette).toBe('emerald');
+    expect(doc.documentElement.style.setProperty).toHaveBeenCalledWith(
+      '--palette-primary',
+      '#10b981',
+    );
+    expect(meta.setAttribute).toHaveBeenCalledWith('content', '#ecfdf5');
+    expect(storage.getItem(PALETTE_STORAGE_KEY)).toBe('emerald');
+    expect(events).toEqual(['emerald']);
   });
 
   it('mode persist false tidak menimpa preferensi tersimpan', () => {
-    const { storage, doc } = stubBrowser({ [THEME_STORAGE_KEY]: 'brutalism' });
-    applyTheme('glassmorphism', { persist: false });
-    expect(doc.documentElement.dataset.theme).toBe('glassmorphism');
-    expect(storage.getItem(THEME_STORAGE_KEY)).toBe('brutalism');
+    const { storage, doc } = stubBrowser({ [PALETTE_STORAGE_KEY]: 'amber' });
+    applyPalette('ocean', { persist: false });
+    expect(doc.documentElement.dataset.palette).toBe('ocean');
+    expect(storage.getItem(PALETTE_STORAGE_KEY)).toBe('amber');
   });
 
-  it('cycleTheme berpindah tema dan menyimpannya', () => {
+  it('cyclePalette berpindah palet dan menyimpannya', () => {
     const { storage, doc } = stubBrowser();
-    expect(cycleTheme()).toBe('minimalism');
-    expect(storage.getItem(THEME_STORAGE_KEY)).toBe('minimalism');
-    expect(cycleTheme('glassmorphism')).toBe('brutalism');
-    expect(doc.documentElement.dataset.theme).toBe('brutalism');
+    expect(cyclePalette()).toBe('emerald');
+    expect(storage.getItem(PALETTE_STORAGE_KEY)).toBe('emerald');
+    expect(cyclePalette('ocean')).toBe('indigo');
+    expect(doc.documentElement.dataset.palette).toBe('indigo');
+    expect(doc.documentElement.dataset.theme).toBe('glassmorphism');
   });
 
-  it('initTheme menerapkan tema tersimpan dan mengikuti perubahan tab lain', () => {
-    const { doc, win, meta } = stubBrowser({ [THEME_STORAGE_KEY]: 'glassmorphism' });
-    expect(initTheme()).toBe('glassmorphism');
+  it('initTheme menerapkan palet tersimpan dan mengikuti perubahan tab lain', () => {
+    const { doc, win, meta } = stubBrowser({ [PALETTE_STORAGE_KEY]: 'rose' });
+    expect(initTheme()).toBe('rose');
     expect(doc.documentElement.dataset.theme).toBe('glassmorphism');
-    expect(meta.setAttribute).toHaveBeenLastCalledWith('content', '#EEF2FF');
+    expect(doc.documentElement.dataset.palette).toBe('rose');
+    expect(meta.setAttribute).toHaveBeenLastCalledWith('content', '#fff1f2');
 
     const storageEvent = new Event('storage');
     Object.defineProperties(storageEvent, {
-      key: { value: THEME_STORAGE_KEY },
-      newValue: { value: 'minimalism' },
+      key: { value: PALETTE_STORAGE_KEY },
+      newValue: { value: 'ocean' },
     });
     win.dispatchEvent(storageEvent);
-    expect(doc.documentElement.dataset.theme).toBe('minimalism');
+    expect(doc.documentElement.dataset.palette).toBe('ocean');
+    expect(doc.documentElement.dataset.theme).toBe('glassmorphism');
   });
 });

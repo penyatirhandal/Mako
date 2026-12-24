@@ -6,30 +6,32 @@
       name="viewport"
       content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=5.0"
     />
-    <meta name="theme-color" content="#FFF4DC" />
+    <meta name="theme-color" content="#EEF2FF" />
     <script type="module" src="/src/themeBoot.ts"></script>
     <meta
       name="description"
-      content="Manka - aplikasi manajemen bisnis konveksi offline-first."
+      content="Mabu - management business — aplikasi manajemen bisnis offline-first."
     />
     <meta
       http-equiv="Content-Security-Policy"
       content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' ws: wss:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'"
     />
-    <link rel="icon" type="image/svg+xml" href="/manka-mark.svg" />
-    <title>Manka</title>
+    <link rel="icon" type="image/png" href="/favicon.png" />
+    <link rel="apple-touch-icon" href="/icon-192.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <title>Mabu - management business</title>
   </head>
   <body>
     <div id="app" class="app-root">
       <div class="boot-screen" role="status" aria-live="polite">
-        <div class="boot-mark">M</div>
+        <div class="boot-mark"><img src="/mabu-mark.png" alt="" /></div>
         <p>Menyiapkan data lokal…</p>
       </div>
     </div>
     <div id="overlay-root"></div>
     <div id="toast-root" class="toast-stack" aria-live="polite"></div>
     <noscript>
-      <div class="noscript">Manka membutuhkan JavaScript untuk berjalan.</div>
+      <div class="noscript">Mabu - management business membutuhkan JavaScript untuk berjalan.</div>
     </noscript>
     <script type="module" src="/src/main.ts"></script>
   </body>

@@ -1,5 +1,4 @@
 import type { PageRenderer } from '@/app/router';
-import type { AdvertisingCampaignSummary } from '@/types/entities';
 import {
   STORE_PLATFORM_LABELS,
   STORE_STATUS_LABELS,
@@ -8,7 +7,7 @@ import {
   ORDER_STATUS_TONES,
 } from '@/app/labels';
 import { formatBusinessDate, formatDateTime, resolvePeriod, todayJakarta } from '@/core/utils/date';
-import { formatDecimal, formatNumber, formatPercent, formatRupiah } from '@/core/utils/money';
+import { formatNumber, formatPercent, formatRupiah } from '@/core/utils/money';
 import { escapeHtml } from '@/components/ui/dom';
 import { icon, refreshIcons } from '@/components/ui/icons';
 import {
@@ -33,22 +32,9 @@ const TABS = [
   { id: 'profile', label: 'Profile Toko' },
   { id: 'pesanan', label: 'Pesanan' },
   { id: 'keuangan', label: 'Keuangan' },
-  { id: 'iklan', label: 'Iklan' },
 ] as const;
 
 type TabId = (typeof TABS)[number]['id'];
-
-function campaignRows(campaigns: AdvertisingCampaignSummary[]): string[][] {
-  return campaigns.map((campaign) => [
-    `<span class="table-strong">${escapeHtml(campaign.name)}</span><span class="table-sub">${escapeHtml(campaign.storeName ?? 'Kampanye bersama')}</span>`,
-    formatRupiah(campaign.totalSpend),
-    campaign.totalAttributedRevenue === null ? 'N/A' : formatRupiah(campaign.totalAttributedRevenue),
-    campaign.roas === null ? 'N/A' : `${formatDecimal(campaign.roas)}×`,
-    campaign.acos === null ? 'N/A' : formatPercent(campaign.acos),
-    formatNumber(campaign.expenseCount),
-    `<a class="btn btn-ghost btn-sm" href="#/finance/ads/${encodeURIComponent(campaign.id)}">Buka</a>`,
-  ]);
-}
 
 export const storeDetailPage: PageRenderer = async (context) => {
   const { root, services } = context;
@@ -109,12 +95,6 @@ export const storeDetailPage: PageRenderer = async (context) => {
                 </a>
                 <a class="quick-action" href="#/orders/import?storeId=${store.id}">
                   <span>${icon('upload')}</span><strong>Import pesanan</strong><small>CSV atau XLSX</small>
-                </a>
-                <a class="quick-action" href="#/finance/fees?storeId=${store.id}">
-                  <span>${icon('credit-card')}</span><strong>Biaya marketplace</strong><small>Catat potongan</small>
-                </a>
-                <a class="quick-action" href="#/finance/ads?storeId=${store.id}">
-                  <span>${icon('megaphone')}</span><strong>Iklan</strong><small>Kampanye toko</small>
                 </a>
               </div>
             `,
@@ -368,62 +348,13 @@ export const storeDetailPage: PageRenderer = async (context) => {
     }
 
     if (tab === 'keuangan') {
-      const [summary, fees] = await Promise.all([
-        services.financeService.getSummary(month, storeId),
-        services.feeService.list({ storeId, page: 1, pageSize: 10 }),
-      ]);
-      if (context.signal.aborted) return;
-      tabContent = `
-        <div class="detail-grid">
-          ${card({
-            title: 'Ringkasan keuangan',
-            subtitle: month.label,
-            body: financeBreakdown(summary, storeId) + `<p class="inline-note">${escapeHtml(financeNote(storeId))}</p>`,
-          })}
-          ${card({
-            title: 'Biaya marketplace terbaru',
-            subtitle: 'Biaya aktual dan estimasi',
-            actions: linkButton(`/finance/fees?storeId=${store.id}`, 'Kelola biaya', 'btn btn-ghost btn-sm', 'arrow-right'),
-            body: fees.items.length
-              ? `<ul class="simple-list">
-                  ${fees.items
-                    .map(
-                      (fee) => `<li>
-                        <div><strong>${formatRupiah(fee.amount)}</strong><small>${formatBusinessDate(fee.feeDate)}${fee.marketplaceOrderId ? ` · ${escapeHtml(fee.marketplaceOrderId)}` : ''}</small></div>
-                        <span class="badge badge-${fee.source === 'estimated' ? 'warning' : 'neutral'}">${fee.source === 'estimated' ? 'Estimasi' : 'Aktual'}</span>
-                      </li>`,
-                    )
-                    .join('')}
-                </ul>`
-              : emptyState({
-                  compact: true,
-                  iconName: 'credit-card',
-                  title: 'Belum ada biaya marketplace',
-                  description: 'Catat potongan aktual atau estimasi agar laba lebih akurat.',
-                }),
-          })}
-        </div>
-      `;
-    }
-
-    if (tab === 'iklan') {
-      const campaigns = await services.advertisingService.listCampaigns(storeId);
+      const summary = await services.financeService.getSummary(month, storeId);
       if (context.signal.aborted) return;
       tabContent = card({
-        title: 'Kampanye iklan toko',
-        subtitle: 'ROAS dan ACOS hanya dihitung jika data atribusi tersedia',
-        actions: linkButton(`/finance/ads?storeId=${store.id}`, 'Kelola iklan', 'btn btn-secondary btn-sm', 'megaphone'),
-        body: campaigns.length
-          ? dataTable(
-              ['Kampanye', 'Pengeluaran', 'Omzet atribusi', 'ROAS', 'ACOS', 'Baris', ''],
-              campaignRows(campaigns),
-            )
-          : emptyState({
-              iconName: 'megaphone',
-              title: 'Belum ada kampanye iklan',
-              description: 'Kampanye dapat dipisahkan per toko atau dicatat sebagai kampanye bersama.',
-              action: linkButton(`/finance/ads/new?storeId=${store.id}`, 'Tambah kampanye', 'btn btn-primary', 'plus'),
-            }),
+        title: 'Ringkasan keuangan',
+        subtitle: month.label,
+        actions: linkButton(`/finance?storeId=${store.id}&period=thisMonth`, 'Keuangan toko', 'btn btn-ghost btn-sm', 'arrow-right'),
+        body: financeBreakdown(summary, storeId) + `<p class="inline-note">${escapeHtml(financeNote(storeId))}</p>`,
       });
     }
 

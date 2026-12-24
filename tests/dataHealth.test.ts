@@ -6,7 +6,7 @@ import { addDays, todayJakarta } from '@/core/utils/date';
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 describe('data health checks', () => {
-  it('detects orders without fees, products without HPP, stale settlements, and missing backups', async () => {
+  it('detects products without HPP, stale settlements, and missing backups', async () => {
     const { services } = await createTestContext();
     const store = await services.storeService.create({ name: 'Toko', platform: 'shopee' });
     await services.productService.create({
@@ -23,7 +23,7 @@ describe('data health checks', () => {
       cost: 60_000,
       status: 'active',
     });
-    const order = await services.orderService.create({
+    await services.orderService.create({
       storeId: store.id,
       marketplaceOrderId: 'MP-HEALTH-1',
       orderDate: addDays(todayJakarta(), -2),
@@ -54,15 +54,14 @@ describe('data health checks', () => {
 
     const report = await services.dataHealthService.check();
 
-    expect(report.totalIssues).toBe(4);
+    expect(report.totalIssues).toBe(3);
     expect(report.criticalChecks).toBe(1);
-    expect(report.warningChecks).toBe(3);
-
-    const orderCheck = report.checks.find(
-      (item) => item.code === 'completed_orders_without_fees',
-    );
-    expect(orderCheck?.count).toBe(1);
-    expect(orderCheck?.items[0]?.href).toBe(`#/orders/${order.id}`);
+    expect(report.warningChecks).toBe(2);
+    expect(report.checks.map((item) => item.code)).toEqual([
+      'products_without_hpp',
+      'stale_pending_settlements',
+      'backup_overdue',
+    ]);
 
     const productCheck = report.checks.find((item) => item.code === 'products_without_hpp');
     expect(productCheck?.count).toBe(1);
@@ -104,7 +103,7 @@ describe('data health checks', () => {
       cost: 60_000,
       status: 'active',
     });
-    const order = await services.orderService.create({
+    await services.orderService.create({
       storeId: store.id,
       marketplaceOrderId: 'MP-HEALTH-2',
       orderDate: addDays(todayJakarta(), -1),
@@ -121,14 +120,6 @@ describe('data health checks', () => {
           unitPrice: 100_000,
         },
       ],
-    });
-    await services.feeService.create({
-      storeId: store.id,
-      orderId: order.id,
-      feeType: 'admin',
-      amount: 4_000,
-      feeDate: addDays(todayJakarta(), -1),
-      source: 'actual',
     });
     await services.settings.set(LAST_BACKUP_AT_KEY, now.toISOString());
 

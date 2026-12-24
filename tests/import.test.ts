@@ -80,7 +80,7 @@ describe('order import mapping', () => {
     expect(mapping.quantity).toBe('Kuantitas');
     expect(mapping.unitPrice).toBe('Harga Satuan');
     expect(mapping.sellerDiscount).toBe('Diskon Penjual');
-    expect(mapping.marketplaceFee).toBe('Biaya Marketplace');
+    expect(mapping).not.toHaveProperty('marketplaceFee');
     expect(validateMapping(mapping, HEADERS)).toEqual([]);
   });
 
@@ -151,8 +151,6 @@ describe('order import preview and execution', () => {
       60_000,
       90_000,
     ]);
-    expect(detail.fees).toHaveLength(1);
-    expect(detail.fees[0]?.amount).toBe(5_000);
     expect(detail.grossSales).toBe(350_000);
 
     const batches = await services.imports.listBatches(10);

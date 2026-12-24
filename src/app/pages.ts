@@ -6,30 +6,16 @@ import { storeFormPage } from '@/modules/stores/storeFormPage';
 import { productListPage } from '@/modules/products/productListPage';
 import { productDetailPage } from '@/modules/products/productDetailPage';
 import { productFormPage } from '@/modules/products/productFormPage';
-import { productBomPage } from '@/modules/products/productBomPage';
-import { materialListPage } from '@/modules/materials/materialListPage';
-import { materialFormPage } from '@/modules/materials/materialFormPage';
 import { orderListPage } from '@/modules/orders/orderListPage';
 import { orderDetailPage } from '@/modules/orders/orderDetailPage';
 import { orderFormPage } from '@/modules/orders/orderFormPage';
 import { orderImportPage } from '@/modules/orders/orderImportPage';
-import { feeImportPage, settlementImportPage } from '@/modules/imports/marketplaceImportPage';
+import { settlementImportPage } from '@/modules/imports/settlementImportPage';
 import {
   importTemplateFormPage,
   importTemplateListPage,
 } from '@/modules/imports/importTemplatePages';
-import { productionListPage } from '@/modules/production/productionListPage';
-import { productionFormPage } from '@/modules/production/productionFormPage';
-import { productionDetailPage } from '@/modules/production/productionDetailPage';
 import { financeOverviewPage } from '@/modules/finance/financeOverviewPage';
-import { feeListPage, feeFormPage } from '@/modules/finance/feePages';
-import {
-  adCampaignDetailPage,
-  adCampaignFormPage,
-  adCampaignListPage,
-  adExpenseFormPage,
-  adExpenseListPage,
-} from '@/modules/finance/adPages';
 import { expenseListPage, expenseFormPage } from '@/modules/finance/expensePages';
 import { refundListPage, refundFormPage } from '@/modules/finance/refundPages';
 import { settlementListPage, settlementFormPage } from '@/modules/finance/settlementPages';
@@ -58,11 +44,6 @@ export const APP_ROUTES: RouteDefinition[] = [
   { path: '/products/new', title: 'Produk baru', render: productFormPage },
   { path: '/products/:id', title: 'Detail produk', render: productDetailPage },
   { path: '/products/:id/edit', title: 'Ubah produk', render: productFormPage },
-  { path: '/products/:id/bom', title: 'BOM produk', render: productBomPage },
-
-  { path: '/materials', title: 'Material', render: materialListPage },
-  { path: '/materials/new', title: 'Material baru', render: materialFormPage },
-  { path: '/materials/:id/edit', title: 'Ubah material', render: materialFormPage },
 
   { path: '/orders', title: 'Pesanan', render: orderListPage },
   { path: '/orders/new', title: 'Pesanan baru', render: orderFormPage },
@@ -77,10 +58,6 @@ export const APP_ROUTES: RouteDefinition[] = [
     title: 'Ubah template import',
     render: importTemplateFormPage,
   },
-
-  { path: '/production', title: 'Produksi', render: productionListPage },
-  { path: '/production/new', title: 'Work order baru', render: productionFormPage },
-  { path: '/production/:id', title: 'Detail work order', render: productionDetailPage },
 
   { path: '/finance', title: 'Keuangan', render: financeOverviewPage },
 
@@ -99,23 +76,6 @@ export const APP_ROUTES: RouteDefinition[] = [
     render: cashAdjustmentFormPage,
   },
   { path: '/finance/cash/:id/edit', title: 'Ubah rekening kas', render: cashAccountFormPage },
-
-  { path: '/finance/fees', title: 'Biaya marketplace', render: feeListPage },
-  { path: '/finance/fees/import', title: 'Import biaya marketplace', render: feeImportPage },
-  { path: '/finance/fees/new', title: 'Biaya marketplace baru', render: feeFormPage },
-  { path: '/finance/fees/:id/edit', title: 'Ubah biaya marketplace', render: feeFormPage },
-
-  { path: '/finance/ads', title: 'Iklan', render: adCampaignListPage },
-  { path: '/finance/ads/new', title: 'Kampanye iklan baru', render: adCampaignFormPage },
-  { path: '/finance/ads/expenses', title: 'Biaya iklan', render: adExpenseListPage },
-  { path: '/finance/ads/expenses/new', title: 'Biaya iklan baru', render: adExpenseFormPage },
-  {
-    path: '/finance/ads/expenses/:id/edit',
-    title: 'Ubah biaya iklan',
-    render: adExpenseFormPage,
-  },
-  { path: '/finance/ads/:id', title: 'Detail kampanye', render: adCampaignDetailPage },
-  { path: '/finance/ads/:id/edit', title: 'Ubah kampanye', render: adCampaignFormPage },
 
   { path: '/finance/expenses', title: 'Biaya operasional', render: expenseListPage },
   { path: '/finance/expenses/new', title: 'Biaya operasional baru', render: expenseFormPage },

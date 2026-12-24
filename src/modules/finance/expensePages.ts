@@ -307,7 +307,7 @@ export const expenseFormPage: PageRenderer = async (context) => {
               label: 'Deskripsi',
               value: expense?.description ?? '',
               required: true,
-              placeholder: 'Contoh: Gaji produksi bulan ini',
+              placeholder: 'Contoh: Gaji karyawan bulan ini',
               idPrefix: 'expense',
               span: true,
             })}

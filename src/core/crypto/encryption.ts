@@ -1,8 +1,19 @@
 const TEXT_ENCODER = new TextEncoder();
 const TEXT_DECODER = new TextDecoder();
 
+export type BackupEnvelopeFormat = 'mabu-backup' | 'manka-backup';
+
+export const BACKUP_ENVELOPE_FORMATS: readonly BackupEnvelopeFormat[] = [
+  'mabu-backup',
+  'manka-backup',
+];
+
+export function isBackupEnvelopeFormat(value: unknown): value is BackupEnvelopeFormat {
+  return typeof value === 'string' && (BACKUP_ENVELOPE_FORMATS as readonly string[]).includes(value);
+}
+
 export interface BackupEnvelope {
-  format: 'manka-backup';
+  format: BackupEnvelopeFormat;
   version: 1;
   createdAt: string;
   kdf: {
@@ -118,7 +129,7 @@ export async function createBackupEnvelope(
     TEXT_ENCODER.encode(plainText),
   );
   return {
-    format: 'manka-backup',
+    format: 'mabu-backup',
     version: 1,
     createdAt,
     kdf: {
@@ -139,7 +150,7 @@ export async function openBackupEnvelope(
   password: string,
 ): Promise<string> {
   if (
-    envelope.format !== 'manka-backup' ||
+    !isBackupEnvelopeFormat(envelope.format) ||
     envelope.version !== 1 ||
     envelope.kdf?.name !== 'PBKDF2-SHA256' ||
     envelope.cipher?.name !== 'AES-GCM'

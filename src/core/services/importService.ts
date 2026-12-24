@@ -5,7 +5,6 @@ import type { TabularData } from '@/core/import-export/spreadsheet';
 import type { OrderRepository } from '@/core/repositories/orderRepository';
 import type { ProductRepository } from '@/core/repositories/productRepository';
 import type { StoreRepository } from '@/core/repositories/storeRepository';
-import type { FeeRepository } from '@/core/repositories/feeRepository';
 import type { RefundRepository } from '@/core/repositories/refundRepository';
 import type { ImportRepository } from '@/core/repositories/importRepository';
 import type { AuditRepository } from '@/core/repositories/auditRepository';
@@ -55,7 +54,6 @@ export interface ImportOrderCandidate {
   sellerDiscount: number;
   marketplaceDiscount: number;
   shippingPaid: number;
-  marketplaceFee: number;
   refundAmount: number;
   refundQuantity: number;
   notes: string | null;
@@ -214,7 +212,6 @@ export class OrderImportService {
   private readonly orders: OrderRepository;
   private readonly products: ProductRepository;
   private readonly stores: StoreRepository;
-  private readonly fees: FeeRepository;
   private readonly refunds: RefundRepository;
   private readonly imports: ImportRepository;
   private readonly audit: AuditRepository;
@@ -224,7 +221,6 @@ export class OrderImportService {
     orders: OrderRepository,
     products: ProductRepository,
     stores: StoreRepository,
-    fees: FeeRepository,
     refunds: RefundRepository,
     imports: ImportRepository,
     audit: AuditRepository,
@@ -233,7 +229,6 @@ export class OrderImportService {
     this.orders = orders;
     this.products = products;
     this.stores = stores;
-    this.fees = fees;
     this.refunds = refunds;
     this.imports = imports;
     this.audit = audit;
@@ -332,12 +327,6 @@ export class OrderImportService {
       const shippingPaid = parseNumber(
         collectOrderValue(rows, 'shippingPaid', headerIndex, mapping, 'ongkir', issues),
         'Ongkir',
-        issues,
-        firstRowNumber,
-      );
-      const marketplaceFee = parseNumber(
-        collectOrderValue(rows, 'marketplaceFee', headerIndex, mapping, 'biaya marketplace', issues),
-        'Biaya marketplace',
         issues,
         firstRowNumber,
       );
@@ -463,7 +452,6 @@ export class OrderImportService {
         sellerDiscount,
         marketplaceDiscount,
         shippingPaid,
-        marketplaceFee,
         refundAmount,
         refundQuantity,
         notes,
@@ -565,20 +553,6 @@ export class OrderImportService {
           tx,
         );
         insertedOrders += 1;
-        if (candidate.marketplaceFee > 0) {
-          await this.fees.create(
-            {
-              storeId: preview.storeId,
-              orderId,
-              feeType: 'other',
-              amount: candidate.marketplaceFee,
-              feeDate: candidate.orderDate,
-              source: 'actual',
-              notes: 'Biaya dari import pesanan',
-            },
-            tx,
-          );
-        }
         if (candidate.refundAmount > 0) {
           await this.refunds.create(
             {

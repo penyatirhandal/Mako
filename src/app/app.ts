@@ -4,17 +4,17 @@ import { createLayout } from './layout';
 import { APP_ROUTES } from './pages';
 import { startRouter, type RouterHandle } from './router';
 
-export interface MankaApp {
+export interface MabuApp {
   router: RouterHandle;
   services: AppServices;
 }
 
-export function createApp(mount: HTMLElement, services: AppServices): MankaApp {
+export function createApp(mount: HTMLElement, services: AppServices): MabuApp {
   setActiveServices(services);
   const layout = createLayout(mount, services, (path) => {
     app.router.navigate(path);
   });
-  const app: MankaApp = {
+  const app: MabuApp = {
     router: startRouter(APP_ROUTES, layout.pageHost, services, {
       setActive: (path) => layout.setActive(path),
       setPageLabel: (label) => layout.setPageLabel(label),

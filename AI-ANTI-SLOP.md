@@ -1,7 +1,7 @@
 # AI ANTI-SLOP ENGINEERING RULES
-# Konveksi Business Manager
+# Mabu - management business
 
-Dokumen ini adalah instruksi wajib untuk AI coding assistant yang mengembangkan proyek Konveksi Business Manager.
+Dokumen ini adalah instruksi wajib untuk AI coding assistant yang mengembangkan proyek Mabu - management business.
 
 Tujuan utama: mencegah kode asal jadi, implementasi palsu, UI generik, arsitektur berantakan, dan fitur yang hanya terlihat bekerja tetapi sebenarnya tidak berfungsi.
 
@@ -35,8 +35,9 @@ Jika ada konflik, jangan menebak. Jelaskan konflik dan minta keputusan atau ikut
 - Frontend menggunakan HTML, CSS, dan TypeScript.
 - Build menggunakan Vite.
 - Mobile runtime menggunakan Capacitor.
-- Android adalah target utama.
-- Database production menggunakan SQLite native.
+- Desktop Linux menggunakan Electron.
+- Target platform: Android, browser, dan Linux.
+- Database Android menggunakan SQLite native; browser dan Linux menggunakan `sql.js` + IndexedDB.
 - Aplikasi harus dapat berfungsi offline.
 - Tidak ada login aplikasi.
 - Tidak ada registrasi aplikasi.
@@ -186,12 +187,11 @@ Pisahkan:
 - Diskon marketplace.
 - Penjualan bersih.
 - HPP.
-- Biaya marketplace.
-- Biaya iklan.
 - Biaya operasional.
 - Refund.
 - Settlement.
-- Keuntungan.
+- Saldo kas.
+- Laba kotor dan laba operasional.
 
 Jangan mengurangi diskon marketplace dari pendapatan penjual jika marketplace menanggung diskon tersebut.
 
@@ -359,10 +359,10 @@ Minimal:
 - Diskon penjual.
 - Diskon marketplace.
 - HPP.
-- Marketplace fee.
 - Refund.
 - Settlement.
-- Keuntungan.
+- Laba kotor dan laba operasional.
+- Saldo kas dan transfer.
 
 **Store**
 - Pemisahan data toko.

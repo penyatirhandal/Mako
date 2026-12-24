@@ -52,7 +52,7 @@ export const financeOverviewPage: PageRenderer = async (context) => {
             iconName: 'wallet',
             title: 'Belum ada data keuangan',
             description:
-              'Tambahkan toko dan pesanan terlebih dahulu. Biaya marketplace, iklan, operasional, refund, dan settlement akan muncul di sini setelah dicatat.',
+              'Tambahkan toko dan pesanan terlebih dahulu. Biaya operasional, refund, dan settlement akan muncul di sini setelah dicatat.',
             action: `${linkButton('/stores/new', 'Tambah toko', 'btn btn-primary', 'plus')}
               ${linkButton('/orders/import', 'Import pesanan', 'btn btn-secondary', 'upload')}`,
           }),
@@ -81,8 +81,6 @@ export const financeOverviewPage: PageRenderer = async (context) => {
       : null;
     const hasActivity =
       summary.orderCount > 0 ||
-      summary.marketplaceFees !== 0 ||
-      summary.advertisingSpend !== 0 ||
       summary.operationalExpenses !== 0 ||
       summary.refunds !== 0 ||
       receivedSettlements !== 0;
@@ -95,22 +93,6 @@ export const financeOverviewPage: PageRenderer = async (context) => {
         iconName: 'landmark',
         count: cashSummary.accountCount,
         countLabel: 'rekening',
-      },
-      {
-        href: '/finance/fees',
-        title: 'Biaya marketplace',
-        description: 'Potongan administrasi, layanan, komisi, dan promosi.',
-        iconName: 'credit-card',
-        count: counts.fees,
-        countLabel: 'biaya',
-      },
-      {
-        href: '/finance/ads',
-        title: 'Iklan',
-        description: 'Kampanye, pengeluaran harian, ROAS, dan ACOS.',
-        iconName: 'megaphone',
-        count: counts.campaigns,
-        countLabel: 'kampanye',
       },
       {
         href: '/finance/expenses',
@@ -193,12 +175,6 @@ export const financeOverviewPage: PageRenderer = async (context) => {
           <p class="inline-note">${icon('info')} Settlement pending, settlement diterima tanpa rekening, dan refund selesai tanpa settlement perlu ditindaklanjuti di halaman kas.</p>
         `,
       })}
-
-      ${
-        summary.hasEstimatedFees
-          ? `<p class="inline-note note-warning">${icon('triangle-alert')} Sebagian biaya marketplace masih berupa estimasi dan tidak dianggap biaya aktual.</p>`
-          : ''
-      }
 
       ${
         !hasActivity

@@ -34,27 +34,14 @@ const MAIN_LINKS: MoreLink[] = [
   {
     href: '/imports/templates',
     label: 'Template import',
-    description: 'Kelola pemetaan kolom tersimpan per marketplace untuk pesanan, biaya, dan settlement.',
+    description: 'Kelola pemetaan kolom tersimpan per marketplace untuk pesanan dan settlement.',
     iconName: 'clipboard-list',
-  },
-  {
-    href: '/production',
-    label: 'Produksi',
-    description:
-      'Work order dari item pesanan atau manual, progres tahap, PIC, tenggat, lolos, dan cacat.',
-    iconName: 'factory',
   },
   {
     href: '/products',
     label: 'Produk & HPP',
     description: 'Produk, harga jual, dan riwayat HPP untuk perhitungan laba yang konsisten.',
     iconName: 'package',
-  },
-  {
-    href: '/materials',
-    label: 'Material',
-    description: 'Bahan baku dan biaya satuan untuk menyusun BOM serta HPP produk.',
-    iconName: 'boxes',
   },
   {
     href: '/reports',
@@ -66,7 +53,7 @@ const MAIN_LINKS: MoreLink[] = [
     href: '/health',
     label: 'Kesehatan data',
     description:
-      'Periksa pesanan tanpa fee, produk HPP 0, settlement pending, dan backup yang terlambat.',
+      'Periksa produk HPP 0, settlement pending, dan backup yang terlambat.',
     iconName: 'shield-check',
   },
   {
@@ -83,24 +70,6 @@ const FINANCE_LINKS: MoreLink[] = [
     label: 'Kas & rekening',
     description: 'Saldo kas, bank, e-wallet, transfer, dan rekonsiliasi.',
     iconName: 'landmark',
-  },
-  {
-    href: '/finance/fees',
-    label: 'Biaya marketplace',
-    description: 'Potongan aktual dan estimasi.',
-    iconName: 'credit-card',
-  },
-  {
-    href: '/finance/fees/import',
-    label: 'Import biaya',
-    description: 'Tarik laporan potongan marketplace menjadi biaya aktual per pesanan.',
-    iconName: 'upload',
-  },
-  {
-    href: '/finance/ads',
-    label: 'Iklan',
-    description: 'Kampanye dan biaya iklan.',
-    iconName: 'megaphone',
   },
   {
     href: '/finance/expenses',
@@ -188,7 +157,7 @@ export const morePage: PageRenderer = async (context) => {
       ${card({
         title: 'Tentang data',
         body: `
-          <p class="inline-note">${icon('shield-check')} Manka berjalan offline. Tidak ada akun, server, atau sinkronisasi cloud. Backup terenkripsi tersedia di Pengaturan dan dapat disalin keluar aplikasi.</p>
+          <p class="inline-note">${icon('shield-check')} Mabu berjalan offline. Tidak ada akun, server, atau sinkronisasi cloud. Backup terenkripsi tersedia di Pengaturan dan dapat disalin keluar aplikasi.</p>
           <div class="more-foot-links">
             <a class="btn btn-secondary" href="#/settings">${icon('database-backup')}<span>Backup & restore</span></a>
             <a class="btn btn-ghost" href="#/dashboard">${icon('layout-dashboard')}<span>Kembali ke dashboard</span></a>

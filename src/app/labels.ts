@@ -1,8 +1,5 @@
 import type {
-  AdPlatform,
   ExpenseCategory,
-  FeeSource,
-  FeeType,
   OrderStatus,
   ProductStatus,
   RefundStatus,
@@ -10,12 +7,6 @@ import type {
   StorePlatform,
   StoreStatus,
 } from '@/types/entities';
-import type {
-  ProductionPriority,
-  ProductionStage,
-  WorkOrderStatus,
-} from '@/types/production';
-import type { BomItemType } from '@/types/bom';
 import type {
   CashAccountStatus,
   CashAccountType,
@@ -50,18 +41,6 @@ export const PRODUCT_STATUS_TONES: Record<ProductStatus, BadgeTone> = {
   inactive: 'neutral',
 };
 
-export const BOM_ITEM_TYPE_LABELS: Record<BomItemType, string> = {
-  material: 'Material',
-  labor: 'Tenaga kerja',
-  overhead: 'Overhead',
-};
-
-export const BOM_ITEM_TYPE_TONES: Record<BomItemType, BadgeTone> = {
-  material: 'info',
-  labor: 'primary',
-  overhead: 'warning',
-};
-
 export const ORDER_STATUS_LABELS: Record<OrderStatus, string> = {
   pending: 'Menunggu',
   processing: 'Diproses',
@@ -82,79 +61,6 @@ export const ORDER_STATUS_TONES: Record<OrderStatus, BadgeTone> = {
   cancelled: 'neutral',
   returned: 'danger',
   refunded: 'danger',
-};
-
-export const PRODUCTION_STAGE_LABELS: Record<ProductionStage, string> = {
-  antrian: 'Antrian',
-  potong: 'Potong',
-  jahit: 'Jahit',
-  finishing: 'Finishing',
-  qc: 'QC',
-  packing: 'Packing',
-  selesai: 'Selesai',
-};
-
-export const PRODUCTION_STAGE_TONES: Record<ProductionStage, BadgeTone> = {
-  antrian: 'neutral',
-  potong: 'info',
-  jahit: 'info',
-  finishing: 'primary',
-  qc: 'warning',
-  packing: 'warning',
-  selesai: 'success',
-};
-
-export const PRODUCTION_PRIORITY_LABELS: Record<ProductionPriority, string> = {
-  low: 'Rendah',
-  normal: 'Normal',
-  high: 'Tinggi',
-  urgent: 'Mendesak',
-};
-
-export const PRODUCTION_PRIORITY_TONES: Record<ProductionPriority, BadgeTone> = {
-  low: 'neutral',
-  normal: 'info',
-  high: 'warning',
-  urgent: 'danger',
-};
-
-export const WORK_ORDER_STATUS_LABELS: Record<WorkOrderStatus, string> = {
-  active: 'Berjalan',
-  done: 'Selesai',
-  cancelled: 'Dibatalkan',
-};
-
-export const WORK_ORDER_STATUS_TONES: Record<WorkOrderStatus, BadgeTone> = {
-  active: 'info',
-  done: 'success',
-  cancelled: 'neutral',
-};
-
-export const FEE_TYPE_LABELS: Record<FeeType, string> = {
-  admin: 'Administrasi',
-  service: 'Layanan',
-  transaction: 'Transaksi',
-  commission: 'Komisi',
-  promotion: 'Promosi',
-  other: 'Lainnya',
-};
-
-export const FEE_SOURCE_LABELS: Record<FeeSource, string> = {
-  actual: 'Aktual',
-  estimated: 'Estimasi',
-};
-
-export const FEE_SOURCE_TONES: Record<FeeSource, BadgeTone> = {
-  actual: 'neutral',
-  estimated: 'warning',
-};
-
-export const AD_PLATFORM_LABELS: Record<AdPlatform, string> = {
-  shopee: 'Shopee Ads',
-  tiktok: 'TikTok Ads',
-  meta: 'Meta Ads',
-  google: 'Google Ads',
-  other: 'Lainnya',
 };
 
 export const EXPENSE_CATEGORY_LABELS: Record<ExpenseCategory, string> = {
@@ -227,8 +133,6 @@ export const CASH_SOURCE_TYPE_TONES: Record<CashEntrySourceType, BadgeTone> = {
 export const IMPORT_TYPE_LABELS: Record<string, string> = {
   orders: 'Pesanan',
   order: 'Pesanan',
-  fees: 'Biaya marketplace',
-  fee: 'Biaya marketplace',
   settlements: 'Settlement',
   settlement: 'Settlement',
 };

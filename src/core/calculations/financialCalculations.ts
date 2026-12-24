@@ -20,12 +20,8 @@ interface SummaryAccumulator {
   marketplaceDiscount: number;
   refunds: number;
   cogs: number;
-  marketplaceFeesActual: number;
-  marketplaceFeesEstimated: number;
-  advertisingSpend: number;
   operationalExpenses: number;
   sharedOperationalExpenses: number;
-  sharedAdvertisingSpend: number;
   orderCount: number;
   unitsSold: number;
 }
@@ -37,12 +33,8 @@ function emptyAccumulator(): SummaryAccumulator {
     marketplaceDiscount: 0,
     refunds: 0,
     cogs: 0,
-    marketplaceFeesActual: 0,
-    marketplaceFeesEstimated: 0,
-    advertisingSpend: 0,
     operationalExpenses: 0,
     sharedOperationalExpenses: 0,
-    sharedAdvertisingSpend: 0,
     orderCount: 0,
     unitsSold: 0,
   };
@@ -53,11 +45,9 @@ export function emptyFinancialSummary(): FinancialSummary {
 }
 
 function finalize(acc: SummaryAccumulator): FinancialSummary {
-  const marketplaceFees = acc.marketplaceFeesActual + acc.marketplaceFeesEstimated;
   const netSales = acc.grossSales - acc.sellerDiscount - acc.refunds;
   const grossProfit = netSales - acc.cogs;
-  const operatingProfit =
-    netSales - acc.cogs - marketplaceFees - acc.advertisingSpend - acc.operationalExpenses;
+  const operatingProfit = grossProfit - acc.operationalExpenses;
   return {
     grossSales: acc.grossSales,
     sellerDiscount: acc.sellerDiscount,
@@ -66,19 +56,13 @@ function finalize(acc: SummaryAccumulator): FinancialSummary {
     netSales,
     cogs: acc.cogs,
     grossProfit,
-    marketplaceFeesActual: acc.marketplaceFeesActual,
-    marketplaceFeesEstimated: acc.marketplaceFeesEstimated,
-    marketplaceFees,
-    advertisingSpend: acc.advertisingSpend,
     operationalExpenses: acc.operationalExpenses,
     sharedOperationalExpenses: acc.sharedOperationalExpenses,
-    sharedAdvertisingSpend: acc.sharedAdvertisingSpend,
     operatingProfit,
     orderCount: acc.orderCount,
     unitsSold: acc.unitsSold,
     averageOrderValue: acc.orderCount > 0 ? Math.round(netSales / acc.orderCount) : 0,
     marginPercent: netSales > 0 ? (operatingProfit / netSales) * 100 : null,
-    hasEstimatedFees: acc.marketplaceFeesEstimated > 0,
   };
 }
 
@@ -102,17 +86,6 @@ function applyOrder(acc: SummaryAccumulator, dataset: FinancialDataset, storeFil
   }
 }
 
-function applyFees(acc: SummaryAccumulator, dataset: FinancialDataset, storeFilter: FinancialFilter): void {
-  for (const fee of dataset.fees) {
-    if (!storeMatches(fee.storeId, storeFilter)) continue;
-    if (fee.source === 'estimated') {
-      acc.marketplaceFeesEstimated += fee.amount;
-    } else {
-      acc.marketplaceFeesActual += fee.amount;
-    }
-  }
-}
-
 function applyRefunds(
   acc: SummaryAccumulator,
   dataset: FinancialDataset,
@@ -123,21 +96,6 @@ function applyRefunds(
     if (!isRevenueOrderStatus(refund.orderStatus)) continue;
     if (!storeMatches(refund.storeId, storeFilter)) continue;
     acc.refunds += refund.amount;
-  }
-}
-
-function applyAdvertising(
-  acc: SummaryAccumulator,
-  dataset: FinancialDataset,
-  storeFilter: FinancialFilter,
-): void {
-  for (const expense of dataset.advertisingExpenses) {
-    if (expense.storeId === null) {
-      acc.sharedAdvertisingSpend += expense.amount;
-      if (storeFilter.storeId !== null) continue;
-    }
-    if (!storeMatches(expense.storeId, storeFilter)) continue;
-    acc.advertisingSpend += expense.amount;
   }
 }
 
@@ -162,9 +120,7 @@ export function calculateFinancialSummary(
 ): FinancialSummary {
   const acc = emptyAccumulator();
   applyOrder(acc, dataset, filter);
-  applyFees(acc, dataset, filter);
   applyRefunds(acc, dataset, filter);
-  applyAdvertising(acc, dataset, filter);
   applyOperational(acc, dataset, filter);
   return finalize(acc);
 }
@@ -173,7 +129,7 @@ export function calculateFinancialSummary(
  * Seri harian memakai tanggal transaksi masing-masing:
  * - penjualan/HPP pada tanggal pesanan,
  * - refund pada tanggal refund,
- * - biaya pada tanggal biaya.
+ * - biaya operasional pada tanggal biaya.
  */
 export function calculateDailySeries(
   dataset: FinancialDataset,
@@ -201,31 +157,12 @@ export function calculateDailySeries(
     }
   }
 
-  for (const fee of dataset.fees) {
-    if (!storeMatches(fee.storeId, filter)) continue;
-    const acc = accumulators.get(fee.feeDate);
-    if (!acc) continue;
-    if (fee.source === 'estimated') acc.marketplaceFeesEstimated += fee.amount;
-    else acc.marketplaceFeesActual += fee.amount;
-  }
-
   for (const refund of dataset.refunds) {
     if (refund.status !== 'completed' || !isRevenueOrderStatus(refund.orderStatus)) continue;
     if (!storeMatches(refund.storeId, filter)) continue;
     const acc = accumulators.get(refund.refundDate);
     if (!acc) continue;
     acc.refunds += refund.amount;
-  }
-
-  for (const expense of dataset.advertisingExpenses) {
-    const acc = accumulators.get(expense.expenseDate);
-    if (!acc) continue;
-    if (expense.storeId === null) {
-      acc.sharedAdvertisingSpend += expense.amount;
-      if (filter.storeId !== null) continue;
-    }
-    if (!storeMatches(expense.storeId, filter)) continue;
-    acc.advertisingSpend += expense.amount;
   }
 
   for (const expense of dataset.operationalExpenses) {
@@ -286,8 +223,6 @@ interface ProductProfitAccumulator {
   sellerDiscount: number;
   refunds: number;
   cogs: number;
-  marketplaceFeesActual: number;
-  marketplaceFeesEstimated: number;
   hasMissingHpp: boolean;
 }
 
@@ -316,8 +251,8 @@ function productKey(item: { productId: string | null; sku: string; productName: 
 
 /**
  * Laba per produk memakai item pesanan pada periode tanggal pesanan.
- * Diskon penjual, refund, dan fee marketplace level pesanan dialokasikan
- * proporsional terhadap omzet item. Fee tanpa pesanan tidak dialokasikan.
+ * Diskon penjual dan refund level pesanan dialokasikan proporsional
+ * terhadap omzet item.
  */
 export function calculateProductProfit(
   dataset: ProductProfitDataset,
@@ -347,18 +282,6 @@ export function calculateProductProfit(
       .reduce((total, refund) => total + refund.amount, 0);
     const refundShares = allocateProportionally(refundTotal, weights);
 
-    const orderFees = dataset.fees.filter(
-      (fee) => fee.orderId === order.id && storeMatches(fee.storeId, filter),
-    );
-    const feeActual = orderFees
-      .filter((fee) => fee.source === 'actual')
-      .reduce((total, fee) => total + fee.amount, 0);
-    const feeEstimated = orderFees
-      .filter((fee) => fee.source === 'estimated')
-      .reduce((total, fee) => total + fee.amount, 0);
-    const feeActualShares = allocateProportionally(feeActual, weights);
-    const feeEstimatedShares = allocateProportionally(feeEstimated, weights);
-
     items.forEach((item, index) => {
       const key = productKey(item);
       let product = products.get(key);
@@ -375,8 +298,6 @@ export function calculateProductProfit(
           sellerDiscount: 0,
           refunds: 0,
           cogs: 0,
-          marketplaceFeesActual: 0,
-          marketplaceFeesEstimated: 0,
           hasMissingHpp: false,
         };
         products.set(key, product);
@@ -390,8 +311,6 @@ export function calculateProductProfit(
       product.sellerDiscount += discountShares[index] ?? 0;
       product.refunds += refundShares[index] ?? 0;
       product.cogs += item.quantity * item.hppSnapshot;
-      product.marketplaceFeesActual += feeActualShares[index] ?? 0;
-      product.marketplaceFeesEstimated += feeEstimatedShares[index] ?? 0;
       if (item.hppSnapshot === 0) product.hasMissingHpp = true;
     });
   }
@@ -400,9 +319,7 @@ export function calculateProductProfit(
     .map((product) => {
       const netSales = product.grossSales - product.sellerDiscount - product.refunds;
       const grossProfit = netSales - product.cogs;
-      const marketplaceFees =
-        product.marketplaceFeesActual + product.marketplaceFeesEstimated;
-      const netProfit = grossProfit - marketplaceFees;
+      const netProfit = grossProfit;
       return {
         key: product.key,
         productId: product.productId,
@@ -417,9 +334,6 @@ export function calculateProductProfit(
         netSales,
         cogs: product.cogs,
         grossProfit,
-        marketplaceFeesActual: product.marketplaceFeesActual,
-        marketplaceFeesEstimated: product.marketplaceFeesEstimated,
-        marketplaceFees,
         netProfit,
         marginPercent: netSales > 0 ? (netProfit / netSales) * 100 : null,
         hasMissingHpp: product.hasMissingHpp,
@@ -439,7 +353,6 @@ export function calculateProductProfit(
       acc.netSales += row.netSales;
       acc.cogs += row.cogs;
       acc.grossProfit += row.grossProfit;
-      acc.marketplaceFees += row.marketplaceFees;
       acc.netProfit += row.netProfit;
       return acc;
     },
@@ -452,7 +365,6 @@ export function calculateProductProfit(
       netSales: 0,
       cogs: 0,
       grossProfit: 0,
-      marketplaceFees: 0,
       netProfit: 0,
       marginPercent: null as number | null,
     },
@@ -469,27 +381,5 @@ export function calculateProductProfit(
       .filter((row) => row.hasMissingHpp)
       .sort((left, right) => right.grossSales - left.grossSales),
     totals,
-  };
-}
-
-export interface AdMetrics {
-  roas: number | null;
-  acos: number | null;
-}
-
-export function calculateAdMetrics(
-  spend: number,
-  attributedRevenue: number | null,
-  attributionRows: number,
-): AdMetrics {
-  if (attributionRows <= 0 || attributedRevenue === null) {
-    return { roas: null, acos: null };
-  }
-  if (spend <= 0) {
-    return { roas: null, acos: attributedRevenue > 0 ? 0 : null };
-  }
-  return {
-    roas: attributedRevenue / spend,
-    acos: attributedRevenue > 0 ? (spend / attributedRevenue) * 100 : null,
   };
 }

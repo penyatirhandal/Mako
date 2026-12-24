@@ -37,25 +37,53 @@ protocol.registerSchemesAsPrivileged([
   },
 ]);
 
-app.setName('Manka');
+app.setName('Mabu - management business');
 
 function isBakedDebugBuild() {
   try {
-    return require('../package.json').mankaDebug === true;
+    const pkg = require('../package.json');
+    return pkg.mabuDebug === true || pkg.mankaDebug === true;
   } catch {
     return false;
   }
 }
 
-// Build debug AppImage menyalakan mode debug otomatis lewat extraMetadata `mankaDebug`.
-const isDebugRun =
-  isBakedDebugBuild() || process.argv.includes('--manka-debug') || process.env.MANKA_DEBUG === '1';
-if (isDebugRun) {
-  app.commandLine.appendSwitch('remote-debugging-port', process.env.MANKA_DEBUG_PORT || '9222');
+function envValue(primary, legacy) {
+  return process.env[primary] ?? process.env[legacy];
 }
 
-if (process.env.MANKA_USER_DATA_DIR) {
-  app.setPath('userData', path.resolve(process.env.MANKA_USER_DATA_DIR));
+function migrateLegacyUserData() {
+  try {
+    const legacyDir = path.join(app.getPath('appData'), 'Manka');
+    const currentDir = app.getPath('userData');
+    if (path.resolve(legacyDir) === path.resolve(currentDir)) return;
+    if (fs.existsSync(legacyDir) && !fs.existsSync(currentDir)) {
+      fs.mkdirSync(path.dirname(currentDir), { recursive: true });
+      fs.cpSync(legacyDir, currentDir, { recursive: true });
+    }
+  } catch (error) {
+    console.warn('Gagal memindahkan data lama Manka:', error);
+  }
+}
+
+// Build debug AppImage menyalakan mode debug otomatis lewat extraMetadata `mabuDebug`.
+const isDebugRun =
+  isBakedDebugBuild() ||
+  process.argv.includes('--mabu-debug') ||
+  process.argv.includes('--manka-debug') ||
+  envValue('MABU_DEBUG', 'MANKA_DEBUG') === '1';
+if (isDebugRun) {
+  app.commandLine.appendSwitch(
+    'remote-debugging-port',
+    envValue('MABU_DEBUG_PORT', 'MANKA_DEBUG_PORT') || '9222',
+  );
+}
+
+const userDataOverride = envValue('MABU_USER_DATA_DIR', 'MANKA_USER_DATA_DIR');
+if (userDataOverride) {
+  app.setPath('userData', path.resolve(userDataOverride));
+} else {
+  migrateLegacyUserData();
 }
 
 let mainWindow = null;
@@ -111,7 +139,7 @@ async function registerAppProtocol() {
 }
 
 function uniqueDownloadPath(directory, fileName) {
-  const parsed = path.parse(fileName || 'manka-file');
+  const parsed = path.parse(fileName || 'mabu-file');
   let candidate = path.join(directory, `${parsed.name}${parsed.ext}`);
   let counter = 1;
   while (fs.existsSync(candidate)) {
@@ -123,7 +151,8 @@ function uniqueDownloadPath(directory, fileName) {
 
 function saveDialogFilters(fileName) {
   const extension = path.extname(fileName).toLowerCase();
-  if (extension === '.manka') return [{ name: 'Backup Manka', extensions: ['manka'] }];
+  if (extension === '.mabu') return [{ name: 'Backup Mabu', extensions: ['mabu'] }];
+  if (extension === '.manka') return [{ name: 'Backup Manka (lama)', extensions: ['manka'] }];
   if (extension === '.csv') return [{ name: 'CSV', extensions: ['csv'] }];
   if (extension === '.xlsx') return [{ name: 'Excel', extensions: ['xlsx'] }];
   if (extension === '.pdf') return [{ name: 'PDF', extensions: ['pdf'] }];
@@ -132,8 +161,8 @@ function saveDialogFilters(fileName) {
 
 function configureDownloads() {
   session.defaultSession.on('will-download', (_event, item) => {
-    const fileName = item.getFilename() || 'manka-file';
-    const testDirectory = process.env.MANKA_DOWNLOAD_DIR;
+    const fileName = item.getFilename() || 'mabu-file';
+    const testDirectory = envValue('MABU_DOWNLOAD_DIR', 'MANKA_DOWNLOAD_DIR');
     let targetPath;
 
     if (testDirectory) {
@@ -160,9 +189,9 @@ function configureDownloads() {
 function createMenu() {
   const template = [
     {
-      label: 'Manka',
+      label: 'Mabu - management business',
       submenu: [
-        { role: 'about', label: 'Tentang Manka' },
+        { role: 'about', label: 'Tentang Mabu - management business' },
         { type: 'separator' },
         {
           label: 'Pengaturan',
@@ -223,8 +252,8 @@ function createWindow() {
     minWidth: 960,
     minHeight: 640,
     show: false,
-    title: 'Manka',
-    backgroundColor: '#FFF4DC',
+    title: 'Mabu - management business',
+    backgroundColor: '#EEF2FF',
     icon: fs.existsSync(ICON_PATH) ? ICON_PATH : undefined,
     webPreferences: {
       contextIsolation: true,

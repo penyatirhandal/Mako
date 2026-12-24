@@ -14,13 +14,12 @@ describe('calculateOrderMath', () => {
       sellerDiscount: 20_000,
       items: ITEMS,
       completedRefundTotal: 30_000,
-      marketplaceFees: 7_000,
     });
     expect(result.grossSales).toBe(350_000);
     expect(result.netSales).toBe(300_000);
     expect(result.cogs).toBe(200_000);
     expect(result.unitsSold).toBe(3);
-    expect(result.estimatedProfit).toBe(300_000 - 200_000 - 7_000);
+    expect(result.estimatedProfit).toBe(300_000 - 200_000);
   });
 
   it('returns zero revenue for cancelled, returned, and refunded orders', () => {
@@ -30,13 +29,12 @@ describe('calculateOrderMath', () => {
         sellerDiscount: 10_000,
         items: ITEMS,
         completedRefundTotal: 100_000,
-        marketplaceFees: 5_000,
       });
       expect(result.grossSales, status).toBe(0);
       expect(result.netSales, status).toBe(0);
       expect(result.cogs, status).toBe(0);
       expect(result.unitsSold, status).toBe(0);
-      expect(result.estimatedProfit, status).toBe(-5_000);
+      expect(result.estimatedProfit, status).toBe(0);
     }
   });
 
@@ -57,7 +55,6 @@ describe('calculateOrderMath', () => {
       sellerDiscount: 0,
       items: snapshot,
       completedRefundTotal: 0,
-      marketplaceFees: 0,
     });
     snapshot[0]!.hppSnapshot = 1;
     const result = calculateOrderMath({
@@ -65,7 +62,6 @@ describe('calculateOrderMath', () => {
       sellerDiscount: 0,
       items: ITEMS,
       completedRefundTotal: 0,
-      marketplaceFees: 0,
     });
     expect(result.cogs).toBe(200_000);
   });

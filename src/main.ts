@@ -6,17 +6,16 @@ import '@fontsource/inter/700.css';
 import '@fontsource/inter/800.css';
 import '@fontsource/inter/900.css';
 import './styles/main.css';
-import './styles/themes/minimalism.css';
 import './styles/themes/glassmorphism.css';
 
 initTheme();
 
-import { createApp, type MankaApp } from './app/app';
+import { createApp, type MabuApp } from './app/app';
 import { getDatabase } from './core/database';
 import { createAppServices } from './core/services/appServices';
 import { escapeHtml } from './components/ui/dom';
 
-let app: MankaApp | null = null;
+let app: MabuApp | null = null;
 
 function renderBootError(error: unknown): void {
   const mount = document.getElementById('app');
@@ -25,7 +24,7 @@ function renderBootError(error: unknown): void {
   mount.innerHTML = `
     <div class="boot-error">
       <div class="boot-error-card">
-        <span class="boot-error-mark">M</span>
+        <span class="boot-error-mark"><img src="/mabu-mark.png" alt="" /></span>
         <h1>Data lokal gagal dibuka</h1>
         <p>${escapeHtml(message)}</p>
         <p class="boot-error-hint">Pastikan aplikasi tidak sedang dibuka di tab lain. Pada browser, penyimpanan IndexedDB harus diizinkan.</p>

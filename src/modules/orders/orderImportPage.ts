@@ -56,7 +56,6 @@ const TEMPLATE_HEADERS = [
   'sellerDiscount',
   'marketplaceDiscount',
   'shippingPaid',
-  'marketplaceFee',
   'refundAmount',
   'refundQuantity',
   'notes',
@@ -431,7 +430,7 @@ export const orderImportPage: PageRenderer = async (context) => {
             }
             <div class="form-info">
               ${icon('shield-check')}
-              <p>Hanya pesanan valid yang akan disimpan dalam satu transaksi database. Duplikat dan baris bermasalah tidak disimpan. Refund dan biaya marketplace pada file ikut dicatat sekali.</p>
+              <p>Hanya pesanan valid yang akan disimpan dalam satu transaksi database. Duplikat dan baris bermasalah tidak disimpan. Refund pada file ikut dicatat sekali.</p>
             </div>
             <div class="wizard-actions">
               <button type="button" class="btn btn-secondary" data-back>${icon('arrow-left')}<span>Ubah mapping</span></button>

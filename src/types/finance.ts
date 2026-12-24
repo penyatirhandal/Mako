@@ -1,6 +1,5 @@
 import type {
   BusinessDate,
-  FeeSource,
   Money,
   OrderStatus,
   RefundStatus,
@@ -27,14 +26,6 @@ export interface FinanceOrder {
   items: FinanceOrderItem[];
 }
 
-export interface FinanceFee {
-  storeId: string;
-  orderId?: string | null;
-  feeDate: BusinessDate;
-  amount: Money;
-  source: FeeSource;
-}
-
 export interface FinanceRefund {
   storeId: string;
   orderId: string;
@@ -42,12 +33,6 @@ export interface FinanceRefund {
   amount: Money;
   status: RefundStatus;
   orderStatus: OrderStatus;
-}
-
-export interface FinanceAdvertisingExpense {
-  storeId: string | null;
-  expenseDate: BusinessDate;
-  amount: Money;
 }
 
 export interface FinanceOperationalExpense {
@@ -58,9 +43,7 @@ export interface FinanceOperationalExpense {
 
 export interface FinancialDataset {
   orders: FinanceOrder[];
-  fees: FinanceFee[];
   refunds: FinanceRefund[];
-  advertisingExpenses: FinanceAdvertisingExpense[];
   operationalExpenses: FinanceOperationalExpense[];
 }
 
@@ -72,19 +55,13 @@ export interface FinancialSummary {
   netSales: Money;
   cogs: Money;
   grossProfit: Money;
-  marketplaceFeesActual: Money;
-  marketplaceFeesEstimated: Money;
-  marketplaceFees: Money;
-  advertisingSpend: Money;
   operationalExpenses: Money;
   sharedOperationalExpenses: Money;
-  sharedAdvertisingSpend: Money;
   operatingProfit: Money;
   orderCount: number;
   unitsSold: number;
   averageOrderValue: Money;
   marginPercent: number | null;
-  hasEstimatedFees: boolean;
 }
 
 export interface DailyFinancialRow extends FinancialSummary {
@@ -134,9 +111,6 @@ export interface ProductProfitRow {
   netSales: Money;
   cogs: Money;
   grossProfit: Money;
-  marketplaceFeesActual: Money;
-  marketplaceFeesEstimated: Money;
-  marketplaceFees: Money;
   netProfit: Money;
   marginPercent: number | null;
   hasMissingHpp: boolean;
@@ -151,7 +125,6 @@ export interface ProductProfitTotals {
   netSales: Money;
   cogs: Money;
   grossProfit: Money;
-  marketplaceFees: Money;
   netProfit: Money;
   marginPercent: number | null;
 }
@@ -166,6 +139,5 @@ export interface ProductProfitReport {
 
 export interface ProductProfitDataset {
   orders: FinanceOrder[];
-  fees: FinanceFee[];
   refunds: FinanceRefund[];
 }

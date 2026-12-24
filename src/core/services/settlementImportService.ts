@@ -1,8 +1,6 @@
 import type { Database } from '@/core/database/types';
-import type { FeeType, SettlementStatus } from '@/types/entities';
+import type { SettlementStatus } from '@/types/entities';
 import type { TabularData } from '@/core/import-export/spreadsheet';
-import type { FeeRepository, FeeWriteData } from '@/core/repositories/feeRepository';
-import type { OrderRepository } from '@/core/repositories/orderRepository';
 import type { SettlementRepository, SettlementWriteData } from '@/core/repositories/settlementRepository';
 import type {
   ImportRepository,
@@ -12,7 +10,6 @@ import type {
 import type { StoreRepository } from '@/core/repositories/storeRepository';
 import type { AuditRepository } from '@/core/repositories/auditRepository';
 import type { CashService } from './cashService';
-import { feeImportSignature } from '@/core/repositories/feeRepository';
 import { parseImportDate } from './importService';
 import {
   validateMappingFor,
@@ -22,7 +19,7 @@ import {
 import { parseMoneyInput } from '@/core/utils/money';
 import { ValidationError, errorMessage } from '@/core/utils/validation';
 
-export interface MarketplaceRowIssue {
+export interface SettlementImportIssue {
   rowNumber: number;
   message: string;
 }
@@ -38,7 +35,7 @@ interface ImportPreviewBase {
   successRows: number;
   duplicateRows: number;
   invalidRows: number;
-  ungroupedErrors: MarketplaceRowIssue[];
+  ungroupedErrors: SettlementImportIssue[];
 }
 
 interface ImportResultBase {
@@ -48,30 +45,7 @@ interface ImportResultBase {
   failedRows: number;
   skippedRows: number;
   warnings: string[];
-  issues: MarketplaceRowIssue[];
-}
-
-export interface FeeImportCandidate {
-  rowNumbers: number[];
-  marketplaceOrderId: string;
-  orderId: string | null;
-  feeDate: string;
-  feeType: FeeType;
-  amount: number;
-  notes: string | null;
-  signature: string;
-  issues: MarketplaceRowIssue[];
-  warnings: string[];
-  duplicate: boolean;
-}
-
-export interface FeeImportPreview extends ImportPreviewBase {
-  candidates: FeeImportCandidate[];
-  warnings: string[];
-}
-
-export interface FeeImportResult extends ImportResultBase {
-  feeCount: number;
+  issues: SettlementImportIssue[];
 }
 
 export interface SettlementImportCandidate {
@@ -83,7 +57,7 @@ export interface SettlementImportCandidate {
   totalPayout: number;
   status: SettlementStatus;
   notes: string | null;
-  issues: MarketplaceRowIssue[];
+  issues: SettlementImportIssue[];
   warnings: string[];
   duplicate: boolean;
 }
@@ -122,7 +96,7 @@ class ImportRowReader {
 function readMoney(
   raw: string,
   label: string,
-  issues: MarketplaceRowIssue[],
+  issues: SettlementImportIssue[],
   rowNumber: number,
   required: boolean,
   fallback = 0,
@@ -142,18 +116,6 @@ function readMoney(
   return value;
 }
 
-function parseFeeType(raw: string): FeeType | null {
-  const value = raw.trim().toLowerCase().replace(/[_-]+/g, ' ').trim();
-  if (value === '') return 'other';
-  if (/komisi|commission/.test(value)) return 'commission';
-  if (/promo|promosi|diskon|promotion/.test(value)) return 'promotion';
-  if (/transaksi|transaction/.test(value)) return 'transaction';
-  if (/layanan|service/.test(value)) return 'service';
-  if (/admin|administrasi/.test(value)) return 'admin';
-  if (/lain|other/.test(value)) return 'other';
-  return null;
-}
-
 function parseSettlementStatus(raw: string): SettlementStatus | null {
   const value = raw.trim().toLowerCase().replace(/[_-]+/g, ' ').trim();
   if (value === '') return 'received';
@@ -165,9 +127,9 @@ function parseSettlementStatus(raw: string): SettlementStatus | null {
 }
 
 function countPreview(base: {
-  candidates: { rowNumbers: number[]; issues: MarketplaceRowIssue[]; duplicate: boolean }[];
+  candidates: { rowNumbers: number[]; issues: SettlementImportIssue[]; duplicate: boolean }[];
   totalRows: number;
-  ungroupedErrors: MarketplaceRowIssue[];
+  ungroupedErrors: SettlementImportIssue[];
 }): Pick<ImportPreviewBase, 'validCount' | 'duplicateCount' | 'invalidCount' | 'successRows' | 'duplicateRows' | 'invalidRows'> {
   const valid = base.candidates.filter((item) => item.issues.length === 0 && !item.duplicate);
   const duplicates = base.candidates.filter((item) => item.issues.length === 0 && item.duplicate);
@@ -184,11 +146,9 @@ function countPreview(base: {
   };
 }
 
-export class MarketplaceImportService {
+export class SettlementImportService {
   private readonly db: Database;
   private readonly stores: StoreRepository;
-  private readonly orders: OrderRepository;
-  private readonly fees: FeeRepository;
   private readonly settlements: SettlementRepository;
   private readonly imports: ImportRepository;
   private readonly cash: CashService;
@@ -197,8 +157,6 @@ export class MarketplaceImportService {
   constructor(
     db: Database,
     stores: StoreRepository,
-    orders: OrderRepository,
-    fees: FeeRepository,
     settlements: SettlementRepository,
     imports: ImportRepository,
     cash: CashService,
@@ -206,8 +164,6 @@ export class MarketplaceImportService {
   ) {
     this.db = db;
     this.stores = stores;
-    this.orders = orders;
-    this.fees = fees;
     this.settlements = settlements;
     this.imports = imports;
     this.cash = cash;
@@ -224,212 +180,6 @@ export class MarketplaceImportService {
     if (!store) {
       throw new ValidationError('Toko tidak ditemukan.', { storeId: 'Pilih toko yang valid.' });
     }
-  }
-
-  async previewFees(
-    tabular: TabularData,
-    mapping: ImportMapping,
-    storeId: string | null,
-  ): Promise<FeeImportPreview> {
-    await this.requireStore(storeId);
-    const mappingErrors = validateMappingFor(mapping, tabular.headers, 'fees');
-    if (mappingErrors.length > 0) {
-      return {
-        fileName: tabular.fileName,
-        storeId: storeId as string,
-        totalRows: tabular.rows.length,
-        candidates: [],
-        mappingErrors,
-        ...countPreview({ candidates: [], totalRows: tabular.rows.length, ungroupedErrors: [] }),
-        ungroupedErrors: [],
-        warnings: [],
-      };
-    }
-
-    const headerIndex = new Map(tabular.headers.map((header, index) => [header, index]));
-    const orderIds = tabular.rows
-      .map((row) => new ImportRowReader(row.values, headerIndex, mapping).get('orderId'))
-      .filter((value) => value !== '');
-    const [orderInfos, existingSignatures] = await Promise.all([
-      this.orders.findImportOrderInfo(storeId as string, orderIds),
-      this.fees.findImportSignatures(storeId as string),
-    ]);
-    const seen = new Set<string>();
-    const candidates: FeeImportCandidate[] = [];
-    const ungroupedErrors: MarketplaceRowIssue[] = [];
-
-    for (const row of tabular.rows) {
-      const reader = new ImportRowReader(row.values, headerIndex, mapping);
-      const marketplaceOrderId = reader.get('orderId');
-      if (marketplaceOrderId === '') {
-        ungroupedErrors.push({ rowNumber: row.rowNumber, message: 'Nomor pesanan kosong.' });
-        continue;
-      }
-      const issues: MarketplaceRowIssue[] = [];
-      const orderInfo = orderInfos.get(marketplaceOrderId);
-      if (!orderInfo) {
-        issues.push({
-          rowNumber: row.rowNumber,
-          message: `Pesanan "${marketplaceOrderId}" tidak ditemukan pada toko ini. Import pesanan terlebih dahulu.`,
-        });
-      }
-      const amount = readMoney(
-        reader.get('feeAmount'),
-        'Nominal biaya',
-        issues,
-        row.rowNumber,
-        true,
-      );
-      const feeType = parseFeeType(reader.get('feeType'));
-      if (feeType === null) {
-        issues.push({
-          rowNumber: row.rowNumber,
-          message: `Jenis biaya tidak dikenali: "${reader.get('feeType')}".`,
-        });
-      }
-      const rawDate = reader.get('feeDate');
-      let feeDate = rawDate === '' ? null : parseImportDate(rawDate);
-      if (rawDate !== '' && !feeDate) {
-        issues.push({
-          rowNumber: row.rowNumber,
-          message: `Tanggal biaya tidak valid: "${rawDate}". Gunakan YYYY-MM-DD atau DD/MM/YYYY.`,
-        });
-      }
-      feeDate = feeDate ?? orderInfo?.orderDate ?? null;
-      if (!feeDate) {
-        issues.push({ rowNumber: row.rowNumber, message: 'Tanggal biaya tidak dapat ditentukan.' });
-      }
-      const notes = reader.get('notes') || null;
-      const signature = feeImportSignature(
-        orderInfo?.id ?? marketplaceOrderId,
-        feeType ?? 'other',
-        amount ?? 0,
-        feeDate ?? '',
-      );
-      const duplicate = existingSignatures.has(signature) || seen.has(signature);
-      seen.add(signature);
-      candidates.push({
-        rowNumbers: [row.rowNumber],
-        marketplaceOrderId,
-        orderId: orderInfo?.id ?? null,
-        feeDate: feeDate ?? '',
-        feeType: feeType ?? 'other',
-        amount: amount ?? 0,
-        notes,
-        signature,
-        issues,
-        warnings: [],
-        duplicate,
-      });
-    }
-
-    return {
-      fileName: tabular.fileName,
-      storeId: storeId as string,
-      totalRows: tabular.rows.length,
-      candidates,
-      mappingErrors,
-      ...countPreview({ candidates, totalRows: tabular.rows.length, ungroupedErrors }),
-      ungroupedErrors,
-      warnings: candidates.flatMap((candidate) => candidate.warnings),
-    };
-  }
-
-  async executeFees(preview: FeeImportPreview): Promise<FeeImportResult> {
-    if (preview.mappingErrors.length > 0) {
-      throw new ValidationError('Mapping kolom masih bermasalah.', {
-        mapping: preview.mappingErrors.join(' '),
-      });
-    }
-    await this.requireStore(preview.storeId);
-    const valid = preview.candidates.filter(
-      (candidate) => candidate.issues.length === 0 && !candidate.duplicate,
-    ).filter((candidate) => candidate.orderId !== null);
-    const invalid = preview.candidates.filter((candidate) => candidate.issues.length > 0);
-    const duplicateCandidates = preview.candidates.filter(
-      (candidate) => candidate.duplicate && candidate.issues.length === 0,
-    );
-    const existingSignatures = await this.fees.findImportSignatures(preview.storeId);
-    const toInsert = valid.filter((candidate) => !existingSignatures.has(candidate.signature));
-    const skipped = [...duplicateCandidates, ...valid.filter((candidate) => !toInsert.includes(candidate))];
-
-    const errors: ImportErrorWriteData[] = [
-      ...preview.ungroupedErrors.map((issue) => ({
-        rowNumber: issue.rowNumber,
-        message: issue.message,
-        rawData: null,
-      })),
-      ...invalid.flatMap((candidate) =>
-        candidate.issues.map((issue) => ({
-          rowNumber: issue.rowNumber,
-          message: issue.message,
-          rawData: null,
-        })),
-      ),
-    ];
-    const successRows = toInsert.reduce(
-      (total, candidate) => total + candidate.rowNumbers.length,
-      0,
-    );
-    const skippedRows = skipped.reduce(
-      (total, candidate) => total + candidate.rowNumbers.length,
-      0,
-    );
-    const warnings = preview.candidates.flatMap((candidate) => candidate.warnings);
-
-    const batchId = await this.db.transaction(async (tx) => {
-      for (const candidate of toInsert) {
-        const data: FeeWriteData = {
-          storeId: preview.storeId,
-          orderId: candidate.orderId,
-          feeType: candidate.feeType,
-          amount: candidate.amount,
-          feeDate: candidate.feeDate,
-          source: 'actual',
-          notes: candidate.notes
-            ? `Biaya dari import laporan fee. ${candidate.notes}`
-            : 'Biaya dari import laporan fee',
-        };
-        await this.fees.create(data, tx);
-      }
-      const batchData: ImportBatchWriteData = {
-        importType: 'fees',
-        fileName: preview.fileName,
-        totalRows: preview.totalRows,
-        successRows,
-        failedRows: preview.invalidRows,
-        skippedRows,
-        notes: `${toInsert.length} biaya marketplace dibuat dari laporan.`,
-      };
-      const createdBatchId = await this.imports.createBatch(batchData, tx);
-      if (errors.length > 0) {
-        await this.imports.addErrors(createdBatchId, errors.slice(0, 1000), tx);
-      }
-      return createdBatchId;
-    });
-
-    await this.audit.log('import', 'marketplace_fee', null, {
-      batchId,
-      storeId: preview.storeId,
-      successRows,
-      failedRows: preview.invalidRows,
-      skippedRows,
-      fees: toInsert.length,
-    });
-
-    return {
-      batchId,
-      totalRows: preview.totalRows,
-      successRows,
-      failedRows: preview.invalidRows,
-      skippedRows,
-      feeCount: toInsert.length,
-      warnings,
-      issues: [
-        ...preview.ungroupedErrors,
-        ...invalid.flatMap((candidate) => candidate.issues),
-      ],
-    };
   }
 
   async previewSettlements(
@@ -471,7 +221,7 @@ export class MarketplaceImportService {
     const existingNumbers = await this.settlements.findExistingNumbers(storeId as string, numbers);
     const seen = new Set<string>();
     const candidates: SettlementImportCandidate[] = [];
-    const ungroupedErrors: MarketplaceRowIssue[] = [];
+    const ungroupedErrors: SettlementImportIssue[] = [];
 
     for (const row of tabular.rows) {
       const reader = new ImportRowReader(row.values, headerIndex, mapping);
@@ -480,7 +230,7 @@ export class MarketplaceImportService {
         ungroupedErrors.push({ rowNumber: row.rowNumber, message: 'Nomor settlement kosong.' });
         continue;
       }
-      const issues: MarketplaceRowIssue[] = [];
+      const issues: SettlementImportIssue[] = [];
       const warnings: string[] = [];
       const rawDate = reader.get('settlementDate');
       const settlementDate = parseImportDate(rawDate);

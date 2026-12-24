@@ -1,5 +1,6 @@
 import type { Database, SqlExecutor, SqlRow } from '@/core/database/types';
 import type { ImportMappingValues, ImportTemplate, ImportType, StorePlatform } from '@/types/entities';
+import { IMPORT_TYPES } from '@/types/entities';
 import { createId } from '@/core/utils/id';
 import { nowIso } from '@/core/utils/date';
 import { getString } from './rowUtils';
@@ -59,7 +60,9 @@ export class ImportTemplateRepository {
     const sql = `SELECT * FROM import_templates ${where.length ? `WHERE ${where.join(' AND ')}` : ''}
       ORDER BY import_type ASC, marketplace ASC, name COLLATE NOCASE ASC;`;
     const rows = await this.db.query(sql, params);
-    return rows.map(mapTemplate);
+    return rows
+      .map(mapTemplate)
+      .filter((template) => IMPORT_TYPES.includes(template.importType));
   }
 
   async get(id: string): Promise<ImportTemplate | null> {

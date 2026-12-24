@@ -76,7 +76,6 @@ export const productListPage: PageRenderer = async (context) => {
         title: 'Produk',
         subtitle: `${formatNumber(allProducts.length)} produk · ${formatNumber(activeCount)} aktif`,
         actions: `
-          ${linkButton('/materials', 'Material & BOM', 'btn btn-secondary', 'boxes')}
           ${linkButton('/products/new', 'Tambah produk', 'btn btn-primary', 'plus')}
         `,
       })}

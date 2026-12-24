@@ -361,7 +361,7 @@ export const cashAccountFormPage: PageRenderer = async (context) => {
               value: account ? String(account.openingBalance) : '',
               required: true,
               placeholder: '0',
-              help: 'Saldo saat mulai memakai Manka. Mutasi berikutnya ditambahkan otomatis.',
+              help: 'Saldo saat mulai memakai Mabu. Mutasi berikutnya ditambahkan otomatis.',
               idPrefix: 'cash-account',
             })}
             ${formField({

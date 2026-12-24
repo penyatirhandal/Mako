@@ -12,17 +12,13 @@ export type OrderImportFieldKey =
   | 'sellerDiscount'
   | 'marketplaceDiscount'
   | 'shippingPaid'
-  | 'marketplaceFee'
   | 'refundAmount'
   | 'refundQuantity'
   | 'notes';
 
-/** Semua field yang dikenal oleh ketiga jenis import. */
+/** Semua field yang dikenal oleh jenis import yang tersedia. */
 export type ImportFieldKey =
   | OrderImportFieldKey
-  | 'feeDate'
-  | 'feeType'
-  | 'feeAmount'
   | 'settlementNo'
   | 'settlementDate'
   | 'grossSales'
@@ -121,13 +117,6 @@ export const ORDER_IMPORT_FIELDS: readonly OrderImportFieldDefinition[] = [
     aliases: ['ongkir', 'shipping', 'ongkos kirim', 'shipping fee'],
   },
   {
-    key: 'marketplaceFee',
-    label: 'Biaya marketplace',
-    required: false,
-    help: 'Biaya aktual per pesanan. Akan disimpan sebagai biaya marketplace aktual.',
-    aliases: ['biaya marketplace', 'marketplace fee', 'biaya admin', 'commission', 'fee', 'biaya layanan'],
-  },
-  {
     key: 'refundAmount',
     label: 'Nilai refund',
     required: false,
@@ -146,38 +135,6 @@ export const ORDER_IMPORT_FIELDS: readonly OrderImportFieldDefinition[] = [
     label: 'Catatan',
     required: false,
     help: 'Catatan tambahan untuk pesanan.',
-    aliases: ['catatan', 'notes', 'remark', 'keterangan'],
-  },
-];
-
-export const FEE_IMPORT_FIELDS: readonly ImportFieldDefinition[] = [
-  ORDER_IMPORT_FIELDS[0]!,
-  {
-    key: 'feeDate',
-    label: 'Tanggal biaya',
-    required: false,
-    help: 'Opsional. Jika kosong, tanggal biaya memakai tanggal settlement pesanan.',
-    aliases: ['tanggal biaya', 'tanggal potongan', 'tanggal fee', 'fee date', 'tanggal transaksi'],
-  },
-  {
-    key: 'feeType',
-    label: 'Jenis biaya',
-    required: false,
-    help: 'Opsional. Nilai dikenal: admin, layanan, transaksi, komisi, promosi. Default: lainnya.',
-    aliases: ['jenis biaya', 'tipe biaya', 'kategori biaya', 'fee type', 'jenis potongan', 'tipe potongan'],
-  },
-  {
-    key: 'feeAmount',
-    label: 'Nominal biaya',
-    required: true,
-    help: 'Nominal potongan atau biaya marketplace untuk pesanan ini.',
-    aliases: ['nominal biaya', 'jumlah biaya', 'biaya', 'nominal', 'amount', 'potongan', 'deduction', 'nilai potongan'],
-  },
-  {
-    key: 'notes',
-    label: 'Catatan',
-    required: false,
-    help: 'Catatan tambahan untuk biaya.',
     aliases: ['catatan', 'notes', 'remark', 'keterangan'],
   },
 ];
@@ -236,7 +193,6 @@ export const SETTLEMENT_IMPORT_FIELDS: readonly ImportFieldDefinition[] = [
 
 export const IMPORT_FIELDS: Readonly<Record<ImportType, readonly ImportFieldDefinition[]>> = {
   orders: ORDER_IMPORT_FIELDS,
-  fees: FEE_IMPORT_FIELDS,
   settlements: SETTLEMENT_IMPORT_FIELDS,
 };
 

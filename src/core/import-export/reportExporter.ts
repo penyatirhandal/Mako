@@ -18,7 +18,6 @@ const PRODUCT_HEADERS = [
   'Bersih (Rp)',
   'HPP (Rp)',
   'Laba kotor (Rp)',
-  'Fee MP (Rp)',
   'Laba bersih (Rp)',
   'Margin (%)',
   'Tanpa HPP',
@@ -39,7 +38,6 @@ function productRowValues(
     row.netSales,
     row.cogs,
     row.grossProfit,
-    row.marketplaceFees,
     row.netProfit,
     row.marginPercent === null ? '' : Number(row.marginPercent.toFixed(2)),
     row.hasMissingHpp ? 'Ya' : 'Tidak',
@@ -55,8 +53,6 @@ const DAILY_HEADERS = [
   'Penjualan bersih (Rp)',
   'HPP (Rp)',
   'Laba kotor (Rp)',
-  'Biaya marketplace (Rp)',
-  'Biaya iklan (Rp)',
   'Biaya operasional (Rp)',
   'Laba operasional (Rp)',
   'Margin (%)',
@@ -72,8 +68,6 @@ function dailyRowValues(row: ReportData['daily'][number]): (string | number)[] {
     row.netSales,
     row.cogs,
     row.grossProfit,
-    row.marketplaceFees,
-    row.advertisingSpend,
     row.operationalExpenses,
     row.operatingProfit,
     row.marginPercent === null ? '' : Number(row.marginPercent.toFixed(2)),
@@ -94,9 +88,6 @@ function summaryRows(report: ReportData): [string, string | number][] {
     ['Penjualan bersih', s.netSales],
     ['HPP', s.cogs],
     ['Laba kotor', s.grossProfit],
-    ['Biaya marketplace aktual', s.marketplaceFeesActual],
-    ['Biaya marketplace estimasi', s.marketplaceFeesEstimated],
-    ['Biaya iklan', s.advertisingSpend],
     ['Biaya operasional', s.operationalExpenses],
     ['Laba operasional', s.operatingProfit],
     ['Margin operasional', s.marginPercent === null ? '-' : formatPercent(s.marginPercent)],
@@ -107,7 +98,7 @@ function summaryRows(report: ReportData): [string, string | number][] {
 
 function fileBase(report: ReportData): string {
   const storeName = report.storeId ? report.stores[0]?.name : 'semua-toko';
-  return `manka-laporan-${storeName ?? 'semua-toko'}-${report.range.from}-${report.range.to}`;
+  return `mabu-laporan-${storeName ?? 'semua-toko'}-${report.range.from}-${report.range.to}`;
 }
 
 function exportCsv(report: ReportData): { fileName: string; data: string } {
@@ -149,7 +140,7 @@ function exportCsv(report: ReportData): { fileName: string; data: string } {
 async function exportXlsx(report: ReportData): Promise<{ fileName: string; data: Uint8Array }> {
   const ExcelJS = (await import('exceljs')).default;
   const workbook = new ExcelJS.Workbook();
-  workbook.creator = 'Manka';
+  workbook.creator = 'Mabu - management business';
   workbook.created = new Date();
 
   const summarySheet = workbook.addWorksheet('Ringkasan');
@@ -181,10 +172,10 @@ async function exportXlsx(report: ReportData): Promise<{ fileName: string; data:
   dailySheet.getRow(1).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF2563EB' } };
   for (const day of report.daily) {
     const row = dailySheet.addRow(dailyRowValues(day));
-    for (let index = 2; index <= 12; index += 1) {
+    for (let index = 2; index <= 10; index += 1) {
       row.getCell(index).numFmt = '#,##0';
     }
-    row.getCell(13).numFmt = '0.00';
+    row.getCell(11).numFmt = '0.00';
   }
   dailySheet.getColumn(1).numFmt = 'yyyy-mm-dd';
   dailySheet.views = [{ state: 'frozen', ySplit: 1 }];
@@ -226,10 +217,10 @@ async function exportXlsx(report: ReportData): Promise<{ fileName: string; data:
   productSheet.getRow(1).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF2563EB' } };
   for (const product of report.products.rows) {
     const row = productSheet.addRow(productRowValues(product));
-    for (let index = 6; index <= 13; index += 1) {
+    for (let index = 6; index <= 12; index += 1) {
       row.getCell(index).numFmt = '#,##0';
     }
-    row.getCell(14).numFmt = '0.00';
+    row.getCell(13).numFmt = '0.00';
   }
   productSheet.views = [{ state: 'frozen', ySplit: 1 }];
   if (report.products.rows.length > 0) {
@@ -255,7 +246,7 @@ async function exportPdf(report: ReportData): Promise<{ fileName: string; data: 
 
   doc.setFontSize(16);
   doc.setTextColor('#172033');
-  doc.text('Laporan Keuangan Manka', 14, 16);
+  doc.text('Laporan Keuangan Mabu', 14, 16);
   doc.setFontSize(10);
   doc.setTextColor('#667085');
   doc.text(`Periode: ${formatBusinessDate(report.range.from, 'long')} - ${formatBusinessDate(report.range.to, 'long')}`, 14, 23);
@@ -273,8 +264,6 @@ async function exportPdf(report: ReportData): Promise<{ fileName: string; data: 
       ['Penjualan bersih', formatRupiah(s.netSales)],
       ['HPP', formatRupiah(s.cogs)],
       ['Laba kotor', formatRupiah(s.grossProfit)],
-      ['Biaya marketplace', formatRupiah(s.marketplaceFees)],
-      ['Biaya iklan', formatRupiah(s.advertisingSpend)],
       ['Biaya operasional', formatRupiah(s.operationalExpenses)],
       ['Laba operasional', formatRupiah(s.operatingProfit)],
       ['Margin operasional', s.marginPercent === null ? 'N/A' : formatPercent(s.marginPercent)],
@@ -298,8 +287,6 @@ async function exportPdf(report: ReportData): Promise<{ fileName: string; data: 
       'Refund',
       'Bersih',
       'HPP',
-      'Fee MP',
-      'Iklan',
       'Operasional',
       'Laba',
     ]],
@@ -310,8 +297,6 @@ async function exportPdf(report: ReportData): Promise<{ fileName: string; data: 
       formatRupiah(day.refunds),
       formatRupiah(day.netSales),
       formatRupiah(day.cogs),
-      formatRupiah(day.marketplaceFees),
-      formatRupiah(day.advertisingSpend),
       formatRupiah(day.operationalExpenses),
       formatRupiah(day.operatingProfit),
     ]),
@@ -325,8 +310,6 @@ async function exportPdf(report: ReportData): Promise<{ fileName: string; data: 
       5: { halign: 'right' },
       6: { halign: 'right' },
       7: { halign: 'right' },
-      8: { halign: 'right' },
-      9: { halign: 'right' },
     },
     margin: { left: 14, right: 14 },
     didDrawPage: () => {
@@ -334,18 +317,11 @@ async function exportPdf(report: ReportData): Promise<{ fileName: string; data: 
       doc.setFontSize(8);
       doc.setTextColor('#667085');
       doc.text(
-        `Manka - data lokal - halaman ${pageCount}`,
+        `Mabu - data lokal - halaman ${pageCount}`,
         doc.internal.pageSize.getWidth() - 14,
         doc.internal.pageSize.getHeight() - 7,
         { align: 'right' },
       );
-      if (s.hasEstimatedFees) {
-        doc.text(
-          'Sebagian biaya marketplace adalah estimasi.',
-          14,
-          doc.internal.pageSize.getHeight() - 7,
-        );
-      }
     },
   });
 
@@ -360,7 +336,6 @@ async function exportPdf(report: ReportData): Promise<{ fileName: string; data: 
       'Unit',
       'Omzet',
       'HPP',
-      'Fee MP',
       'Laba bersih',
       'Margin',
     ]],
@@ -371,7 +346,6 @@ async function exportPdf(report: ReportData): Promise<{ fileName: string; data: 
       String(product.unitsSold),
       formatRupiah(product.grossSales),
       formatRupiah(product.cogs),
-      formatRupiah(product.marketplaceFees),
       formatRupiah(product.netProfit),
       product.marginPercent === null ? 'N/A' : formatPercent(product.marginPercent),
     ]),
@@ -383,7 +357,6 @@ async function exportPdf(report: ReportData): Promise<{ fileName: string; data: 
       5: { halign: 'right' },
       6: { halign: 'right' },
       7: { halign: 'right' },
-      8: { halign: 'right' },
     },
     margin: { left: 14, right: 14 },
   });

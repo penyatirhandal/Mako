@@ -141,7 +141,7 @@ export function startRouter(
     chrome.setActive(resolvedPath);
 
     if (!match) {
-      document.title = 'Halaman tidak ditemukan · Manka';
+      document.title = 'Halaman tidak ditemukan · Mabu - management business';
       chrome.setPageLabel('Tidak ditemukan');
       page.innerHTML = `
         <div class="page-not-found">
@@ -157,7 +157,7 @@ export function startRouter(
 
     const { route, params } = match;
     let currentTitle = route.title;
-    document.title = `${route.title} · Manka`;
+    document.title = `${route.title} · Mabu - management business`;
     chrome.setPageLabel(route.title);
 
     const context: RouteContext = {
@@ -177,7 +177,7 @@ export function startRouter(
       setTitle: (title) => {
         currentTitle = title;
         if (localController.signal.aborted) return;
-        document.title = `${title} · Manka`;
+        document.title = `${title} · Mabu - management business`;
         chrome.setPageLabel(title);
       },
     };

@@ -7,13 +7,13 @@ import { ValidationError } from '@/core/utils/validation';
 import { escapeHtml } from '@/components/ui/dom';
 import { icon, refreshIcons } from '@/components/ui/icons';
 import {
-  THEMES,
-  THEME_EVENT,
-  applyTheme,
-  getStoredTheme,
-  isThemeId,
-  themeMeta,
-  type ThemeId,
+  PALETTES,
+  PALETTE_EVENT,
+  applyPalette,
+  getStoredPalette,
+  isPaletteId,
+  paletteMeta,
+  type PaletteId,
 } from '@/core/theme';
 import {
   badge,
@@ -25,6 +25,7 @@ import {
   showToast,
 } from '@/components/ui/ui';
 import { renderPageError } from '@/app/pageUtils';
+import { labelForImportType } from '@/app/labels';
 
 const TABLE_LABELS: Record<string, string> = {
   app_settings: 'Pengaturan aplikasi',
@@ -34,14 +35,16 @@ const TABLE_LABELS: Record<string, string> = {
   product_prices: 'Riwayat harga jual',
   orders: 'Pesanan',
   order_items: 'Item pesanan',
-  marketplace_fees: 'Biaya marketplace',
-  advertising_campaigns: 'Kampanye iklan',
-  advertising_expenses: 'Biaya iklan',
   operational_expenses: 'Biaya operasional',
   refunds: 'Refund',
   settlements: 'Settlement',
   import_batches: 'Riwayat import',
   import_errors: 'Error import',
+  import_templates: 'Template import',
+  cash_accounts: 'Rekening kas',
+  cash_entries: 'Mutasi kas',
+  cash_transfers: 'Transfer kas',
+  cash_reconciliations: 'Rekonsiliasi kas',
   audit_logs: 'Audit log',
 };
 
@@ -65,12 +68,12 @@ const ENTITY_LABELS: Record<string, string> = {
   store: 'Toko',
   product: 'Produk',
   order: 'Pesanan',
-  marketplace_fee: 'Biaya marketplace',
-  advertising_campaign: 'Kampanye iklan',
-  advertising_expense: 'Biaya iklan',
   operational_expense: 'Biaya operasional',
   refund: 'Refund',
   settlement: 'Settlement',
+  import_template: 'Template import',
+  cash_account: 'Rekening kas',
+  cash_entry: 'Mutasi kas',
   database: 'Database',
   app: 'Aplikasi',
 };
@@ -149,40 +152,37 @@ export const settingsPage: PageRenderer = async (context) => {
       counts.stores +
       counts.products +
       counts.orders +
-      counts.fees +
       counts.refunds +
       counts.settlements +
-      counts.campaigns +
-      counts.expenses +
       counts.operationalExpenses;
 
     root.innerHTML = `
       ${pageHeader({
         eyebrow: 'Sistem',
         title: 'Pengaturan & data',
-        subtitle: 'Tema tampilan, backup terenkripsi, riwayat import, audit aktivitas, dan informasi keamanan data lokal.',
+        subtitle: 'Warna palet tampilan, backup terenkripsi, riwayat import, audit aktivitas, dan informasi keamanan data lokal.',
       })}
 
       ${card({
-        title: 'Tema tampilan',
-        subtitle: 'Ganti gaya visual aplikasi. Pilihan tersimpan di perangkat ini.',
+        title: 'Warna palet',
+        subtitle: 'Pilih warna palet tampilan Glassmorphism. Pilihan tersimpan di perangkat ini.',
         body: `
-          <div class="theme-picker" data-theme-picker role="group" aria-label="Tema tampilan">
-            ${THEMES.map((theme) => {
-              const active = theme.id === getStoredTheme();
-              return `<button type="button" class="theme-option${active ? ' is-active' : ''}" data-theme-option="${theme.id}" aria-pressed="${active ? 'true' : 'false'}">
-                <span class="theme-preview theme-preview-${theme.id}" aria-hidden="true">
+          <div class="theme-picker" data-palette-picker role="group" aria-label="Warna palet">
+            ${PALETTES.map((palette) => {
+              const active = palette.id === getStoredPalette();
+              return `<button type="button" class="theme-option${active ? ' is-active' : ''}" data-palette-option="${palette.id}" aria-pressed="${active ? 'true' : 'false'}">
+                <span class="theme-preview palette-swatch" style="--swatch-bg: ${palette.swatch.background}; --swatch-primary: ${palette.swatch.primary}; --swatch-secondary: ${palette.swatch.secondary};" aria-hidden="true">
                   <span></span><span></span><span></span>
                 </span>
                 <span class="theme-option-copy">
-                  <strong>${escapeHtml(theme.label)}</strong>
-                  <span>${escapeHtml(theme.description)}</span>
+                  <strong>${escapeHtml(palette.label)}</strong>
+                  <span>${escapeHtml(palette.description)}</span>
                 </span>
                 <span class="theme-option-check" aria-hidden="true">${icon('check')}</span>
               </button>`;
             }).join('')}
           </div>
-          <p class="inline-note">${icon('palette')} Tema hanya mengubah tampilan dan tidak ikut tersimpan di backup data.</p>
+          <p class="inline-note">${icon('palette')} Warna palet hanya mengubah tampilan dan tidak ikut tersimpan di backup data.</p>
         `,
       })}
 
@@ -195,11 +195,8 @@ export const settingsPage: PageRenderer = async (context) => {
               <div class="count-item"><span>Toko</span><strong>${formatNumber(counts.stores)}</strong></div>
               <div class="count-item"><span>Produk</span><strong>${formatNumber(counts.products)}</strong></div>
               <div class="count-item"><span>Pesanan</span><strong>${formatNumber(counts.orders)}</strong></div>
-              <div class="count-item"><span>Biaya marketplace</span><strong>${formatNumber(counts.fees)}</strong></div>
               <div class="count-item"><span>Refund</span><strong>${formatNumber(counts.refunds)}</strong></div>
               <div class="count-item"><span>Settlement</span><strong>${formatNumber(counts.settlements)}</strong></div>
-              <div class="count-item"><span>Kampanye iklan</span><strong>${formatNumber(counts.campaigns)}</strong></div>
-              <div class="count-item"><span>Biaya iklan</span><strong>${formatNumber(counts.expenses)}</strong></div>
               <div class="count-item"><span>Biaya operasional</span><strong>${formatNumber(counts.operationalExpenses)}</strong></div>
             </div>
             <p class="inline-note">${icon('database')} ${formatNumber(totalRows)} catatan inti tersimpan. Database berjalan offline; tidak ada sinkronisasi cloud.</p>
@@ -253,8 +250,9 @@ export const settingsPage: PageRenderer = async (context) => {
           subtitle: 'Validasi file sebelum menimpa data',
           body: `
             <div class="field">
-              <label class="field-label" for="restore-file">File backup (.manka)</label>
-              <input class="input file-input" id="restore-file" type="file" accept=".manka,.json,application/json" />
+              <label class="field-label" for="restore-file">File backup (.mabu)</label>
+              <input class="input file-input" id="restore-file" type="file" accept=".mabu,.manka,.json,application/json" />
+              <p class="field-help">Format .mabu terbaru. File backup lama (.manka) tetap dapat dipulihkan.</p>
             </div>
             <div class="field">
               <label class="field-label" for="restore-password">Kata sandi backup</label>
@@ -288,7 +286,7 @@ export const settingsPage: PageRenderer = async (context) => {
                 batches.map((batch) => [
                   formatDateTime(batch.createdAt),
                   `<span class="table-strong">${escapeHtml(batch.fileName)}</span>`,
-                  escapeHtml(batch.importType === 'orders' ? 'Pesanan' : batch.importType),
+                  escapeHtml(labelForImportType(batch.importType)),
                   formatNumber(batch.totalRows),
                   formatNumber(batch.successRows),
                   formatNumber(batch.skippedRows),
@@ -350,7 +348,7 @@ export const settingsPage: PageRenderer = async (context) => {
       })}
 
       ${card({
-        title: 'Tentang Manka',
+        title: 'Tentang Mabu - management business',
         body: `
           <dl class="detail-list detail-list-3">
             <div><dt>Versi aplikasi</dt><dd>${APP_VERSION}</dd></div>
@@ -358,37 +356,37 @@ export const settingsPage: PageRenderer = async (context) => {
             <div><dt>Mata uang</dt><dd>IDR (Rupiah)</dd></div>
             <div><dt>Penyimpanan</dt><dd>SQLite lokal${services.db.backend === 'web' ? ' (mode browser pengembangan)' : ''}</dd></div>
             <div><dt>Jaringan</dt><dd>Offline-first, tanpa backend</dd></div>
-            <div><dt>Format backup</dt><dd>.manka · PBKDF2 + AES-GCM</dd></div>
+            <div><dt>Format backup</dt><dd>.mabu · PBKDF2 + AES-GCM (mendukung .manka lama)</dd></div>
           </dl>
           <p class="inline-note">${icon('info')} Tanggal bisnis dihitung dengan zona waktu Asia/Jakarta. File ekspor dibuat langsung di perangkat.</p>
         `,
       })}
     `;
 
-    const themePicker = root.querySelector<HTMLElement>('[data-theme-picker]');
-    const syncThemePicker = (theme: ThemeId): void => {
-      for (const option of themePicker?.querySelectorAll<HTMLButtonElement>('[data-theme-option]') ?? []) {
-        const active = option.dataset.themeOption === theme;
+    const palettePicker = root.querySelector<HTMLElement>('[data-palette-picker]');
+    const syncPalettePicker = (palette: PaletteId): void => {
+      for (const option of palettePicker?.querySelectorAll<HTMLButtonElement>('[data-palette-option]') ?? []) {
+        const active = option.dataset.paletteOption === palette;
         option.classList.toggle('is-active', active);
         option.setAttribute('aria-pressed', active ? 'true' : 'false');
       }
     };
-    const onThemeChange = (event: Event): void => {
-      const detail = (event as CustomEvent<ThemeId>).detail;
-      syncThemePicker(isThemeId(detail) ? detail : getStoredTheme());
+    const onPaletteChange = (event: Event): void => {
+      const detail = (event as CustomEvent<PaletteId>).detail;
+      syncPalettePicker(isPaletteId(detail) ? detail : getStoredPalette());
     };
-    themePicker?.addEventListener('click', (event) => {
+    palettePicker?.addEventListener('click', (event) => {
       const target = event.target;
       if (!(target instanceof Element)) return;
-      const option = target.closest<HTMLButtonElement>('[data-theme-option]');
-      const theme = option?.dataset.themeOption;
-      if (!isThemeId(theme)) return;
-      applyTheme(theme);
-      syncThemePicker(theme);
-      showToast(`Tema ${themeMeta(theme).label} diterapkan.`, 'success');
+      const option = target.closest<HTMLButtonElement>('[data-palette-option]');
+      const palette = option?.dataset.paletteOption;
+      if (!isPaletteId(palette)) return;
+      applyPalette(palette);
+      syncPalettePicker(palette);
+      showToast(`Warna palet ${paletteMeta(palette).label} diterapkan.`, 'success');
     });
-    window.addEventListener(THEME_EVENT, onThemeChange);
-    context.onCleanup(() => window.removeEventListener(THEME_EVENT, onThemeChange));
+    window.addEventListener(PALETTE_EVENT, onPaletteChange);
+    context.onCleanup(() => window.removeEventListener(PALETTE_EVENT, onPaletteChange));
 
     const exportForm = root.querySelector<HTMLFormElement>('#backup-export-form');
     const exportResult = root.querySelector<HTMLElement>('[data-backup-result]');

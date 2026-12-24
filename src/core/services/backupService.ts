@@ -12,6 +12,7 @@ import { LATEST_SCHEMA_VERSION } from '@/core/database';
 import type { SettingsRepository } from '@/core/repositories/settingsRepository';
 import {
   createBackupEnvelope,
+  isBackupEnvelopeFormat,
   openBackupEnvelope,
   type BackupEnvelope,
 } from '@/core/crypto/encryption';
@@ -51,7 +52,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 function isBackupEnvelope(value: unknown): value is BackupEnvelope {
   return (
     isRecord(value) &&
-    value.format === 'manka-backup' &&
+    isBackupEnvelopeFormat(value.format) &&
     value.version === 1 &&
     isRecord(value.kdf) &&
     isRecord(value.cipher) &&
@@ -114,13 +115,6 @@ export function parseBackupPayload(
     for (const rawRow of rows) {
       if (!isRecord(rawRow)) {
         throw new ValidationError(`Baris data pada tabel "${table.name}" tidak valid.`);
-      }
-      for (const column of Object.keys(rawRow)) {
-        if (!table.columns.includes(column)) {
-          throw new ValidationError(
-            `Kolom "${table.name}.${column}" tidak dikenal pada backup.`,
-          );
-        }
       }
       const cleanRow: SqlRow = {};
       for (const column of expectedColumns) {
@@ -191,7 +185,7 @@ export class BackupService {
     const envelope = await createBackupEnvelope(JSON.stringify(payload), password, createdAt);
     const text = JSON.stringify(envelope, null, 2);
     const stamp = createdAt.slice(0, 19).replace(/[:T]/g, '-');
-    const fileName = `manka-backup-${stamp}.manka`;
+    const fileName = `mabu-backup-${stamp}.mabu`;
     const result = await saveFile(fileName, 'application/json', text);
     await this.settings.set(LAST_BACKUP_AT_KEY, createdAt);
     await this.audit.log('backup', 'database', null, {
@@ -234,7 +228,7 @@ export class BackupService {
       throw new ValidationError('File backup tidak valid atau rusak.');
     }
     if (!isBackupEnvelope(parsed)) {
-      throw new ValidationError('File ini bukan backup Manka yang valid.');
+      throw new ValidationError('File ini bukan backup Mabu yang valid.');
     }
     let payloadText: string;
     try {

@@ -9,7 +9,7 @@ export function sanitizeFileName(name: string): string {
     .replace(/\s+/g, '-')
     .replace(/-+/g, '-')
     .replace(/^-|-$/g, '');
-  return cleaned === '' ? 'manka-file' : cleaned.slice(0, 140);
+  return cleaned === '' ? 'mabu-file' : cleaned.slice(0, 140);
 }
 
 export interface SaveResult {
@@ -31,7 +31,7 @@ export async function saveFile(
     const { Filesystem, Directory } = await import('@capacitor/filesystem');
     const { Share } = await import('@capacitor/share');
     const bytes = toBytes(data);
-    const path = `Manka/${safeName}`;
+    const path = `Mabu/${safeName}`;
     await Filesystem.writeFile({
       path,
       data: bytesToBase64(bytes),
@@ -41,7 +41,7 @@ export async function saveFile(
     const uri = await Filesystem.getUri({ directory: Directory.Cache, path });
     await Share.share({
       title: safeName,
-      text: 'File dibuat oleh Manka.',
+      text: 'File dibuat oleh Mabu.',
       url: uri.uri,
       dialogTitle: 'Simpan atau bagikan file',
     });
