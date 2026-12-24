@@ -106,6 +106,8 @@ npm run android:build    # build web + sync + ./gradlew assembleDebug
 
 Hasil APK debug: `android/app/build/outputs/apk/debug/app-debug.apk`.
 
+APK debug Mabu juga dibangun dan diterbitkan sebagai GitHub Release oleh workflow `.github/workflows/release-debug-builds.yml` saat tag `v*-debug*` di-push atau workflow dijalankan manual.
+
 Konfigurasi Android:
 
 - Nama aplikasi: `Mabu - management business`
@@ -164,7 +166,7 @@ Remote debugging hanya mendengarkan di localhost. Variabel lingkungan baru memak
 - `MABU_USER_DATA_DIR` (fallback `MANKA_USER_DATA_DIR`) — lokasi `userData` kustom.
 - `MABU_DOWNLOAD_DIR` (fallback `MANKA_DOWNLOAD_DIR`) — folder unduhan untuk pengujian otomatis.
 
-Workflow GitHub Actions `.github/workflows/release-debug-appimage.yml` membangun dan menerbitkan AppImage debug `Mabu-*-debug.AppImage` sebagai GitHub Release (prerelease) saat tag `v*-debug*` di-push atau workflow dijalankan manual.
+Workflow GitHub Actions `.github/workflows/release-debug-builds.yml` membangun dan menerbitkan AppImage debug `Mabu-*-debug.AppImage` serta APK debug `Mabu-*-debug.apk` sebagai satu GitHub Release (prerelease, dengan `SHA256SUMS.txt`) saat tag `v*-debug*` di-push atau workflow dijalankan manual. Kedua artifact juga diunggah sebagai artifact workflow.
 
 ### Memasang paket Debian
 
